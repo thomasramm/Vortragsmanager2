@@ -28,7 +28,8 @@ workflows:
             --framework net10.0-ios \
             --runtime iossimulator-arm64 \
             -p:TargetFrameworks=net10.0-ios \
-            -p:EnableCodeSigning=false
+            -p:EnableCodeSigning=false \
+            -p:EnableSourceLink=false
 
           app_bundle="Vortragsmanager/bin/Debug/net10.0-ios/iossimulator-arm64/Vortragsmanager.app"
           test -d "$app_bundle"
