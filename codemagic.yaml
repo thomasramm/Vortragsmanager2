@@ -37,3 +37,54 @@ workflows:
           ditto -c -k --keepParent "$app_bundle" artifacts/Vortragsmanager-iOS-Simulator.zip
     artifacts:
       - artifacts/Vortragsmanager-iOS-Simulator.zip
+
+  android-play-internal:
+    name: Vortragsmanager Android interner Test
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: '26.6'
+      java: 21
+      android_signing:
+        - vortragsmanager-upload
+      vars:
+        DOTNET_SDK_VERSION: '10.0.401'
+        DOTNET_WORKLOAD_VERSION: '10.0.401'
+    scripts:
+      - name: Install .NET SDK and MAUI Android workload
+        script: |
+          set -euo pipefail
+          sdk_dir="$CM_BUILD_DIR/.dotnet"
+          install_script="$(mktemp)"
+          trap 'rm -f "$install_script"' EXIT
+          curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output "$install_script"
+          bash "$install_script" --version "$DOTNET_SDK_VERSION" --install-dir "$sdk_dir" --architecture arm64
+          "$sdk_dir/dotnet" workload install maui-android --version "$DOTNET_WORKLOAD_VERSION"
+      - name: Publish signed Android App Bundle
+        script: |
+          set -euo pipefail
+          umask 077
+          signing_dir="$(mktemp -d)"
+          trap 'rm -f "$signing_dir/store-pass" "$signing_dir/key-pass"; rmdir "$signing_dir"' EXIT
+          printf '%s\n' "$CM_KEYSTORE_PASSWORD" > "$signing_dir/store-pass"
+          printf '%s\n' "$CM_KEY_PASSWORD" > "$signing_dir/key-pass"
+
+          "$CM_BUILD_DIR/.dotnet/dotnet" publish Vortragsmanager/Vortragsmanager.csproj \
+            --configuration Release \
+            --framework net10.0-android \
+            --output "$CM_BUILD_DIR/artifacts/android" \
+            -p:TargetFrameworks=net10.0-android \
+            -p:AndroidPackageFormats=aab \
+            -p:EnableSourceLink=false \
+            -p:ApplicationVersion="$PROJECT_BUILD_NUMBER" \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" \
+            -p:JavaSdkDirectory="$JAVA_HOME" \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$CM_KEYSTORE_PATH" \
+            -p:AndroidSigningKeyAlias="$CM_KEY_ALIAS" \
+            -p:AndroidSigningStorePass="file:$signing_dir/store-pass" \
+            -p:AndroidSigningKeyPass="file:$signing_dir/key-pass"
+
+          test -f "$CM_BUILD_DIR/artifacts/android/de.thomasramm.vortragsmanager-Signed.aab"
+    artifacts:
+      - artifacts/android/*-Signed.aab
