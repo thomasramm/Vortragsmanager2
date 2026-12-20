@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.Pages.RednerAnfragenPage"
+             Title="Redner anfragen" BackgroundColor="{StaticResource PageBackground}">
+    <Grid Padding="14" RowDefinitions="Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Label Text="Redner suchen" Style="{StaticResource Headline}" VerticalOptions="Center" />
+            <Button ImageSource="ui_close.png" ContentLayout="Left,6" Grid.Column="1" Text="Schließen" Clicked="OnCloseClicked" Style="{StaticResource SecondaryButton}" />
+        </Grid>
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Groups}" SelectionMode="None">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="6" Padding="0,0,0,10">
+                    <Picker Title="Terminauswahl" SelectedIndexChanged="OnDatePresetChanged">
+                        <Picker.Items>
+                            <x:String>Nächster freier Termin</x:String>
+                            <x:String>Nächster Monat</x:String>
+                            <x:String>Nächste 3 Monate</x:String>
+                            <x:String>Nächste 6 Monate</x:String>
+                            <x:String>Nächste 12 Monate</x:String>
+                        </Picker.Items>
+                    </Picker>
+                    <CollectionView ItemsSource="{Binding OpenWeeks}" HeightRequest="150" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="Auto,*" Padding="4,2">
+                                    <CheckBox IsChecked="{Binding IsSelected}" />
+                                    <Label Grid.Column="1" Text="{Binding Label}" Style="{StaticResource BodyText}" VerticalTextAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Picker Title="Alle Versammlungen" ItemsSource="{Binding Congregations}" ItemDisplayBinding="{Binding Name}"
+                            SelectedItem="{Binding SelectedCongregation}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button ImageSource="ui_filter.png" ContentLayout="Left,6" Text="Suchfilter" Clicked="OnFiltersClicked" Style="{StaticResource SecondaryButton}" Margin="0,0,8,4" />
+                        <Button ImageSource="ui_search_light.png" ContentLayout="Left,6" Text="Vorschläge suchen" Clicked="OnFindClicked" Style="{StaticResource PrimaryButton}" Margin="0,0,0,4" />
+                    </FlexLayout>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,8" Padding="12">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Congregation.Name}" Style="{StaticResource SectionTitle}" />
+                            <Label Text="{Binding Congregation.Coordinator}" Style="{StaticResource MetaLabel}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Speakers}" Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="8">
+                                            <CheckBox IsChecked="{Binding IsSelected}" VerticalOptions="Start" />
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                <Label Text="{Binding Name}" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
+                                                <Picker Title="Vortrag wählen" ItemsSource="{Binding Talks}" ItemDisplayBinding="{Binding DisplayLabel}" SelectedItem="{Binding SelectedTalk}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="2" Spacing="2">
+                                                <Label Text="{Binding VisitLabel}" Style="{StaticResource MetaLabel}" />
+                                                <Label Text="Gewählter Vortrag zuletzt gehalten" Style="{StaticResource MetaLabel}" FontAttributes="Bold" />
+                                                <Label Text="{Binding SelectedTalk.BySpeaker}" Style="{StaticResource MetaLabel}" />
+                                                <Label Text="{Binding SelectedTalk.ByAnySpeaker}" Style="{StaticResource MetaLabel}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Button ImageSource="ui_mail_light.png" ContentLayout="Left,6" Text="Anfrage für diese Versammlung erstellen" Clicked="OnCreateClicked" Style="{StaticResource PrimaryButton}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.Pages.SynchronisierenPage"
+             Title="Synchronisation" BackgroundColor="{StaticResource PageBackground}">
+    <ScrollView x:Name="SyncScrollView">
+        <VerticalStackLayout Padding="24,28" Spacing="16">
+            <VerticalStackLayout Spacing="5">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Text="Synchronisation" Style="{StaticResource Headline}" VerticalOptions="Center" />
+                    <Button ImageSource="ui_close.png" ContentLayout="Left,6" Grid.Column="1" Text="Schließen" Clicked="OnCloseClicked" Style="{StaticResource SecondaryButton}" />
+                </Grid>
+                <Label x:Name="SyncInstructions" Style="{StaticResource SubHeadline}" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource InfoCard}" Padding="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Letzter erfolgreicher Abgleich" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                    <Label x:Name="LastSyncValue" Text="Wird geprüft …" Style="{StaticResource BodyText}" />
+                    <Label x:Name="LocalChangesValue" Style="{StaticResource BodyText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="StatusCard" Style="{StaticResource SurfaceCard}" StrokeThickness="2" IsVisible="False">
+                <VerticalStackLayout Spacing="6">
+                    <Label x:Name="StatusTitle" Style="{StaticResource SectionTitle}" SemanticProperties.HeadingLevel="Level2" />
+                    <Label x:Name="StatusDetails" Style="{StaticResource BodyText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Grid x:Name="DeviceRoles" SizeChanged="OnDeviceRolesSizeChanged" RowDefinitions="Auto,Auto" ColumnDefinitions="*,0" RowSpacing="12">
+                <Border x:Name="ProvideCard" Style="{StaticResource SurfaceCard}" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="9">
+                    <Label Text="1 · Dieses Gerät bereitstellen" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Wähle die WLAN-Adresse und öffne die Verbindung. Verwende Adresse und Code auf dem anderen Gerät." Style="{StaticResource BodyText}" />
+                    <Label Text="WLAN-Adresse dieses Geräts" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                    <Picker x:Name="LocalAddressPicker" Title="Lokale Adresse auswählen" />
+                    <Label Text="Wenn keine Adresse erscheint, verbinde das Gerät mit dem WLAN." Style="{StaticResource BodyText}" />
+                    <Label Text="Verbindungscode" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <Entry x:Name="PairingCodeEntry" Placeholder="Mindestens 12 Zeichen" IsReadOnly="True" />
+                        <Button ImageSource="ui_add.png" ContentLayout="Left,6" x:Name="NewCodeButton" Grid.Column="1" Text="Neu" Clicked="OnNewCodeClicked" Style="{StaticResource SecondaryButton}" />
+                        <Button ImageSource="ui_copy.png" ContentLayout="Left,6" Grid.Column="2" Text="Kopieren" Clicked="OnCopyCodeClicked" Style="{StaticResource SecondaryButton}" />
+                    </Grid>
+                    <Button ImageSource="ui_accept_light.png" ContentLayout="Left,6" x:Name="ListenButton" Text="Für Verbindung öffnen" Clicked="OnListenClicked" Style="{StaticResource PrimaryButton}" />
+                    <Button ImageSource="ui_close.png" ContentLayout="Left,6" x:Name="StopButton" Text="Verbindung schließen" Clicked="OnStopClicked" IsVisible="False" Style="{StaticResource SecondaryButton}" />
+                    <Label x:Name="ListenerStatus" IsVisible="False" Style="{StaticResource BodyText}" />
+                    <Label Text="Lass die App geöffnet, bis der Abgleich abgeschlossen ist." Style="{StaticResource BodyText}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="ConnectCard" Grid.Row="1" Style="{StaticResource InfoCard}" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="9">
+                        <Label x:Name="ConnectTitle" Text="2 · Mit einem Gerät verbinden" Style="{StaticResource SectionTitle}" />
+                        <Label Text="Gib die Adresse und den Verbindungscode ein, die auf dem bereitgestellten Gerät angezeigt werden. Starte dann hier den Abgleich." Style="{StaticResource BodyText}" />
+                        <Label Text="WLAN-Adresse des anderen Geräts" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                        <Entry x:Name="HostEntry" Placeholder="z. B. 192.168.1.25" Keyboard="Text" />
+                        <Label Text="Verbindungscode des anderen Geräts" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                        <Entry x:Name="RemoteCodeEntry" IsPassword="True" />
+                        <Button ImageSource="ui_sync_light.png" ContentLayout="Left,6" x:Name="SyncButton" Text="Jetzt abgleichen" Clicked="OnSyncClicked" Style="{StaticResource PrimaryButton}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <VerticalStackLayout x:Name="ConflictSection" IsVisible="{Binding HasConflicts}" Spacing="10">
+                <Label Text="Offene Entscheidungen" Style="{StaticResource SectionTitle}" />
+                <Label Text="Wähle, welcher Datenstand gelten soll. Die Entscheidung wird mit dem nächsten Abgleich an das andere Gerät übertragen." Style="{StaticResource BodyText}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding PendingConflicts}" Spacing="0">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,10" Padding="14">
+                                <VerticalStackLayout Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Title}" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                                        <Label Grid.Column="1" Text="{Binding DetectedAt}" Style="{StaticResource MetaLabel}" />
+                                    </Grid>
+                                    <Label Text="Auf diesem Gerät" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                                    <Label Text="{Binding LocalDescription}" Style="{StaticResource BodyText}" />
+                                    <Label Text="Vom anderen Gerät" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                                    <Label Text="{Binding IncomingDescription}" Style="{StaticResource BodyText}" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <Button ImageSource="ui_accept.png" ContentLayout="Left,6" Text="Diesen Stand behalten" Clicked="OnKeepLocalClicked" Style="{StaticResource SecondaryButton}" />
+                                        <Button ImageSource="ui_sync.png" ContentLayout="Left,6" Grid.Column="1" Text="{Binding IncomingActionLabel}" Clicked="OnUseIncomingClicked" Style="{StaticResource SecondaryButton}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

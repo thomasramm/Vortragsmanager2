@@ -1,0 +1,130 @@
+using System.Globalization;
+using Microsoft.Maui.Layouts;
+using Vortragsmanager.Maui.Infrastructure;
+
+namespace Vortragsmanager.Maui;
+
+public partial class MainPage
+{
+    private IReadOnlyList<UpcomingWeek> _scheduleWeeks = [];
+    private bool _wideSchedule;
+
+    private void RenderSchedule(IReadOnlyList<UpcomingWeek> weeks)
+    {
+        _scheduleWeeks = weeks;
+        _wideSchedule = Schedule.Width >= 740;
+        Schedule.IsVisible = weeks.Count > 0;
+        BuildSchedule();
+    }
+
+    private void BuildSchedule()
+    {
+        Schedule.Children.Clear();
+        Schedule.ColumnDefinitions.Clear();
+        Schedule.RowDefinitions.Clear();
+        var columns = _wideSchedule ? 3 : 1;
+        for (var index = 0; index < columns; index++) Schedule.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (var index = 0; index < _scheduleWeeks.Count; index++)
+        {
+            if (index % columns == 0) Schedule.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            Schedule.Add(BuildMeetingCard(_scheduleWeeks[index], index == 0, _wideSchedule), index % columns, index / columns);
+        }
+    }
+
+
+    private void RenderPlanningGaps(PlanningGaps gaps, DateTime today)
+    {
+        PlanningGapsRows.Children.Clear();
+        Add("Vortrag", gaps.Talk);
+        if (_settings.MeetingDutiesEnabled)
+        {
+            Add("Vorsitz", gaps.Chair);
+            Add("Leser", gaps.Reader);
+        }
+        PlanningGapsCard.IsVisible = true;
+
+        void Add(string task, DateTime? date)
+        {
+            var soon = date.HasValue && date.Value.Date <= today.Date.AddDays(28);
+            var resources = Application.Current!.Resources;
+
+            var title = MeetingLabel(task, "MetaValue");
+            title.FontAttributes = FontAttributes.Bold;
+            var label = MeetingLabel(date?.ToString("dddd, dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE"))
+                ?? $"Bis Ende {gaps.ThroughYear} vollständig geplant", "BodyText");
+            if (soon)
+            {
+                label.FontAttributes = FontAttributes.Bold;
+                label.TextColor = (Color)resources["Warning"];
+            }
+            var card = new Border
+            {
+                Padding = new Thickness(10, 7),
+                Margin = new Thickness(0, 0, 8, 6),
+                StrokeThickness = 0,
+                BackgroundColor = Colors.Transparent,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+                Content = new VerticalStackLayout { Spacing = 2, Children = { title, label } }
+            };
+            FlexLayout.SetBasis(card, new FlexBasis(190));
+            FlexLayout.SetGrow(card, 1);
+            PlanningGapsRows.Children.Add(card);
+        }
+    }
+
+    private static Border BuildMeetingCard(UpcomingWeek week, bool isNext, bool alignDates)
+    {
+        var resources = Application.Current!.Resources;
+        var body = new VerticalStackLayout { Spacing = 6 };
+        if (isNext)
+        {
+            var next = MeetingLabel("Nächste Zusammenkunft", "MetaLabel");
+            next.TextColor = (Color)resources["Accent"];
+            next.FontAttributes = FontAttributes.Bold;
+            body.Children.Add(next);
+        }
+        else if (alignDates) body.Children.Add(MeetingLabel(" ", "MetaLabel"));
+        var date = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 8 };
+        var dateLabel = MeetingLabel(week.MeetingDateValue.ToString("dddd, dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE")), "MetaValue");
+        dateLabel.FontAttributes = FontAttributes.Bold;
+        SemanticProperties.SetHeadingLevel(dateLabel, SemanticHeadingLevel.Level2);
+        var calendarWeek = MeetingLabel(week.WeekLabel, "MetaLabel");
+        calendarWeek.VerticalTextAlignment = TextAlignment.Center;
+        date.Add(dateLabel, 0, 0);
+        date.Add(calendarWeek, 1, 0);
+        body.Children.Add(date);
+
+        var ownPlan = MeetingLabel(week.OwnPlan, "BodyText");
+        if (week.IsUnplanned) ownPlan.TextColor = (Color)resources["Warning"];
+        body.Children.Add(ownPlan);
+        if (week.HasExternalPlan)
+        {
+            body.Children.Add(new BoxView { HeightRequest = 1, Color = (Color)resources["Border"], Margin = new Thickness(0, 3) });
+            var away = MeetingLabel("Auswärts", "MetaValue");
+            away.FontAttributes = FontAttributes.Bold;
+            body.Children.Add(away);
+            body.Children.Add(MeetingLabel(week.ExternalPlan, "BodyText"));
+        }
+
+        return new Border
+        {
+            Style = (Style)resources[isNext ? "InfoCard" : "SurfaceCard"],
+            Padding = 13,
+            Content = body
+        };
+    }
+
+    private static Label MeetingLabel(string text, string style) => new()
+    {
+        Text = text,
+        Style = (Style)Application.Current!.Resources[style]
+    };
+
+    private void OnScheduleSizeChanged(object? sender, EventArgs e)
+    {
+        var wide = Schedule.Width >= 740;
+        if (_wideSchedule == wide) return;
+        _wideSchedule = wide;
+        BuildSchedule();
+    }
+}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.Pages.VerwaltungPage"
+             Title="Verwaltung" BackgroundColor="{StaticResource PageBackground}">
+    <ContentPage.Resources>
+        <DataTemplate x:Key="ActivityEntryTemplate">
+            <Border Style="{StaticResource SurfaceCard}" Padding="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border BackgroundColor="{StaticResource Accent}" StrokeThickness="0" StrokeShape="RoundRectangle 6"
+                            WidthRequest="34" HeightRequest="34" VerticalOptions="Start" Padding="5">
+                        <Image Source="{Binding Icon}" WidthRequest="24" HeightRequest="24" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                        <Label Text="{Binding Title}" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                        <Label Text="{Binding Date}" Style="{StaticResource MetaLabel}" />
+                        <Label Text="{Binding Details}" Style="{StaticResource BodyText}" />
+                        <Label Text="Rückgängig gemacht" IsVisible="{Binding WasUndone}" Style="{StaticResource MetaLabel}" />
+                        <Button ImageSource="ui_undo.png" ContentLayout="Left,6" Text="Rückgängig" Clicked="OnUndoActivityClicked" IsVisible="{Binding CanUndo}"
+                                Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
+                        <Button ImageSource="ui_copy.png" ContentLayout="Left,6" Text="Mailtext kopieren" Clicked="OnCopyActivityMailClicked" IsVisible="{Binding HasMail}"
+                                Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+    <ScrollView>
+        <VerticalStackLayout Padding="24,28" Spacing="16">
+            <Grid x:Name="ManagementMenu" ColumnSpacing="8" RowSpacing="8" SizeChanged="OnManagementMenuSizeChanged" />
+
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Letzte Aktivitäten aller Versammlungen" Style="{StaticResource SectionTitle}" />
+                <VerticalStackLayout x:Name="ActivityGroups" Spacing="8" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource InfoCard}" IsVisible="{Binding HasStatus}">
+                <Label Text="{Binding StatusMessage}" Style="{StaticResource BodyText}" />
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

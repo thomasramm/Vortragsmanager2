@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <Color x:Key="PageBackground">#F4F6F8</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+    <Color x:Key="SurfaceTint">#EDF4F8</Color>
+    <Color x:Key="TextPrimary">#1E2933</Color>
+    <Color x:Key="TextSecondary">#5C6B76</Color>
+    <Color x:Key="Border">#DCE3E8</Color>
+    <Color x:Key="Accent">#176B87</Color>
+    <Color x:Key="AccentPressed">#0F566E</Color>
+    <Color x:Key="Success">#286749</Color>
+    <Color x:Key="Warning">#875114</Color>
+    <Color x:Key="Error">#A43B35</Color>
+</ResourceDictionary>

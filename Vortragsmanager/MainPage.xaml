@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.MainPage"
+             Title="Übersicht"
+             BackgroundColor="{StaticResource PageBackground}">
+    <ContentPage.Resources>
+        <x:Double x:Key="OnboardingButtonWidth">156</x:Double>
+        <Style x:Key="SetupOptionCard" TargetType="Border" BasedOn="{StaticResource SurfaceCard}">
+            <Setter Property="Padding" Value="18" />
+        </Style>
+        <Style x:Key="SetupOptionIcon" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="#E3EEF3" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+            <Setter Property="WidthRequest" Value="40" />
+            <Setter Property="HeightRequest" Value="40" />
+        </Style>
+        <Style x:Key="SetupPrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="WidthRequest" Value="{StaticResource OnboardingButtonWidth}" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+        </Style>
+        <Style x:Key="SetupSecondaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="WidthRequest" Value="{StaticResource OnboardingButtonWidth}" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="18,22" Spacing="16" MaximumWidthRequest="1040">
+            <ActivityIndicator IsRunning="{Binding IsImporting}" IsVisible="{Binding IsImporting}" Color="{StaticResource Accent}" />
+            <Label Text="{Binding StatusMessage}" Style="{StaticResource BodyText}" IsVisible="{Binding HasStatus}" />
+
+            <VerticalStackLayout x:Name="Onboarding" Spacing="14" IsVisible="False">
+                <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="22,24">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#17324D" Offset="0" />
+                            <GradientStop Color="#1C6074" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Vortragsmanager DeLuxe 2" Style="{StaticResource Headline}" TextColor="White"
+                               SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="Wie möchtest du starten?" Style="{StaticResource SubHeadline}" TextColor="#DBF0F6" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Grid x:Name="OnboardingActions" ColumnDefinitions="*,0" RowDefinitions="Auto,Auto,Auto,Auto"
+                      RowSpacing="12" SizeChanged="OnOnboardingOptionsSizeChanged">
+                    <Border Style="{StaticResource SetupOptionCard}" BackgroundColor="{StaticResource SurfaceTint}">
+                        <Grid RowDefinitions="*,Auto" RowSpacing="12">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border Style="{StaticResource SetupOptionIcon}">
+                                        <Image Source="ui_file.png" WidthRequest="20" HeightRequest="20"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <Label Grid.Column="1" Text="Datenbankdatei importieren" Style="{StaticResource SectionTitle}"
+                                           VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                                </Grid>
+                                <Label Text="Wähle die Datenbank von Vortragsmanager DeLuxe (für Windows) oder eine Vortragsmanager-Sicherungsdatei aus."
+                                       Style="{StaticResource BodyText}" />
+                                <Button Text="Wo liegt die Windows-Datenbank?" Clicked="OnFindDatabaseClicked"
+                                        Style="{StaticResource SecondaryButton}" TextColor="{StaticResource Accent}"
+                                        MinimumHeightRequest="44" LineBreakMode="WordWrap"
+                                        BackgroundColor="Transparent" BorderWidth="0" Padding="0,6" />
+                            </VerticalStackLayout>
+                            <Button Grid.Row="1" Text="Datei auswählen" Clicked="OnImportClicked"
+                                    Style="{StaticResource SetupPrimaryButton}" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="ReceiveDatabaseCard" Grid.Row="1" Style="{StaticResource SetupOptionCard}"
+                            BackgroundColor="{StaticResource SurfaceTint}">
+                        <Grid RowDefinitions="*,Auto" RowSpacing="12">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border Style="{StaticResource SetupOptionIcon}">
+                                        <Image Source="ui_sync.png" WidthRequest="20" HeightRequest="20"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <Label Grid.Column="1" Text="Planung per WLAN übernehmen" Style="{StaticResource SectionTitle}"
+                                           VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                                </Grid>
+                                <Label Text="Übertrage deine Planung aus Vortragsmanager DeLuxe 2 direkt von einem anderen Gerät im selben WLAN."
+                                       Style="{StaticResource BodyText}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Row="1" Text="Gerät verbinden" Clicked="OnReceiveDatabaseClicked"
+                                    Style="{StaticResource SetupPrimaryButton}" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="NewPlanningCard" Grid.Row="2" Style="{StaticResource SetupOptionCard}">
+                        <Grid RowDefinitions="*,Auto" RowSpacing="12">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border Style="{StaticResource SetupOptionIcon}">
+                                        <Image Source="ui_calendar_add.png" WidthRequest="20" HeightRequest="20"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <Label Grid.Column="1" Text="Neue Planung starten" Style="{StaticResource SectionTitle}"
+                                           VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                                </Grid>
+                                <Label Text="Richte deine Versammlung ein und beginne mit einem leeren Vortragsplan."
+                                       Style="{StaticResource BodyText}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Row="1" Text="Planung einrichten" Clicked="OnNewPlanningClicked"
+                                    Style="{StaticResource SetupSecondaryButton}" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="StartDemoCard" Grid.Row="3" Style="{StaticResource SetupOptionCard}">
+                        <Grid RowDefinitions="*,Auto" RowSpacing="12">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Border Style="{StaticResource SetupOptionIcon}">
+                                        <Image Source="ui_calendar.png" WidthRequest="20" HeightRequest="20"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <Label Grid.Column="1" Text="Demo ausprobieren" Style="{StaticResource SectionTitle}"
+                                           VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                                </Grid>
+                                <Label Text="Lerne die Funktionen mit einer fertigen Beispielplanung kennen."
+                                       Style="{StaticResource BodyText}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Row="1" Text="Demo starten" Clicked="OnDemoClicked"
+                                    Style="{StaticResource SetupSecondaryButton}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </VerticalStackLayout>
+
+            <Border x:Name="DatabaseErrorCard" Style="{StaticResource SurfaceCard}" IsVisible="False">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Datenbank konnte nicht gelesen werden" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Die lokale Datenbank ist vorhanden, lässt sich aber nicht öffnen." Style="{StaticResource BodyText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="DemoCard" Style="{StaticResource InfoCard}" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Demo läuft" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Unter „Vorsitz und Leser“ und „Abwesenheiten“ findest du Beispiele für Planungskonflikte. Wenn du die Demo-Datenbank löschst, erscheint wieder die Startauswahl." Style="{StaticResource BodyText}" />
+                    <Button x:Name="DeleteDemoDatabaseButton" Text="Datenbank löschen" Clicked="OnDeleteDemoDatabaseClicked"
+                            Style="{StaticResource SecondaryButton}" TextColor="{StaticResource Error}"
+                            ImageSource="ui_delete_danger.png" ContentLayout="Left,6" LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="SetupNextStepCard" Style="{StaticResource InfoCard}" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label x:Name="SetupNextStepText" Style="{StaticResource BodyText}" />
+                    <Button x:Name="SetupNextStepButton" Clicked="OnSetupNextStepClicked"
+                            Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Grid x:Name="Schedule" IsVisible="False" SizeChanged="OnScheduleSizeChanged" ColumnSpacing="10" RowSpacing="10" />
+
+            <Border x:Name="PlanningGapsCard" Style="{StaticResource SurfaceCard}" Padding="14" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Nächste offene Termine" Style="{StaticResource SectionTitle}" SemanticProperties.HeadingLevel="Level2" />
+                    <FlexLayout x:Name="PlanningGapsRows" Wrap="Wrap" AlignItems="Stretch" />
+                    <Button ImageSource="ui_calendar.png" ContentLayout="Left,6" Text="{Binding UnplannedLabel}" IsVisible="{Binding HasUnplannedWeeks}" Clicked="OnOpenUnplannedClicked"
+                            Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="OpenInquiriesCard" Style="{StaticResource SurfaceCard}" Padding="14" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Offene Anfragen" Style="{StaticResource SectionTitle}" SemanticProperties.HeadingLevel="Level2" />
+                    <FlexLayout x:Name="OpenInquiriesRows" Wrap="Wrap" AlignItems="Start" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="SyncSummary" Style="{StaticResource SurfaceCard}" Padding="14" IsVisible="False">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Synchronisation" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                            <Label x:Name="SyncSummaryDate" Style="{StaticResource BodyText}" />
+                            <Label x:Name="SyncSummaryChanges" Style="{StaticResource BodyText}" />
+                        </VerticalStackLayout>
+                        <Button ImageSource="ui_sync.png" ContentLayout="Left,6" x:Name="SyncOptionsButton" Grid.Column="1" Text="Synchronisation öffnen" IsVisible="False" Clicked="OnOpenSyncClicked"
+                                Style="{StaticResource SecondaryButton}" HorizontalOptions="End" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="BackupSummary" Style="{StaticResource SurfaceCard}" Padding="14" IsVisible="False">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Datensicherung" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Label x:Name="BackupSummaryDate" Style="{StaticResource BodyText}" VerticalTextAlignment="Center" />
+                        <Button x:Name="BackupExportButton" ImageSource="ui_export.png" ContentLayout="Left,6" Grid.Column="1" Text="Daten jetzt exportieren"
+                                Clicked="OnExportBackupClicked" Style="{StaticResource SecondaryButton}" HorizontalOptions="End" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

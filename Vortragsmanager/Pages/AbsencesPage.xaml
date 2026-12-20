@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.Pages.AbsencesPage" Title="Abwesenheiten" BackgroundColor="{StaticResource PageBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="18,22" Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="Abwesenheiten" Style="{StaticResource Headline}" VerticalOptions="Center" />
+                <Button ImageSource="ui_close.png" ContentLayout="Left,6" Grid.Column="1" Text="Schließen" Clicked="OnCloseClicked" Style="{StaticResource SecondaryButton}" />
+            </Grid>
+            <Border Style="{StaticResource SurfaceCard}" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Grid x:Name="AbsenceLayout" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="18" RowSpacing="12" SizeChanged="OnAbsenceLayoutSizeChanged">
+                        <VerticalStackLayout x:Name="AbsenceEntry" Grid.ColumnSpan="2" Spacing="7"
+                                             HorizontalOptions="Start" MaximumWidthRequest="270">
+                            <Picker x:Name="SpeakerPicker" Title="Eigener Redner" ItemDisplayBinding="{Binding Name}"
+                                    SelectedIndexChanged="OnSpeakerChanged" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" MaximumWidthRequest="245" HorizontalOptions="Start">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="Von" Style="{StaticResource MetaLabel}" />
+                                    <DatePicker x:Name="FromDatePicker" Format="dd.MM.yyyy" SemanticProperties.Description="Abwesenheit von" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <Label Text="Bis" Style="{StaticResource MetaLabel}" />
+                                    <DatePicker x:Name="ThroughDatePicker" Format="dd.MM.yyyy" SemanticProperties.Description="Abwesenheit bis" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Label Text="Wochen mit Vortragsbuchungen werden übersprungen." Style="{StaticResource MetaLabel}" />
+                            <Button ImageSource="ui_save_light.png" ContentLayout="Left,6" Text="Speichern" Clicked="OnSaveAbsencesClicked" Style="{StaticResource PrimaryButton}"
+                                    SemanticProperties.Description="Abwesenheiten speichern" Padding="12,8" />
+                            <Label x:Name="AbsenceStatus" Style="{StaticResource MetaLabel}" IsVisible="False" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout x:Name="AbsenceList" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6"
+                                             MaximumWidthRequest="480" HorizontalOptions="Start">
+                            <Label Text="Abwesenheiten und Auswärtstermine" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Absences}" Spacing="5">
+                                <BindableLayout.EmptyView>
+                                    <Label Text="Keine Abwesenheiten oder Auswärtstermine eingetragen." Style="{StaticResource MetaLabel}" />
+                                </BindableLayout.EmptyView>
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource InfoCard}" Padding="8,4">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                                    <Label Text="{Binding Label}" Style="{StaticResource MetaValue}" />
+                                                    <Label Text="{Binding ExternalBooking}" IsVisible="{Binding IsExternalBooking}"
+                                                           Style="{StaticResource MetaValue}" TextColor="{StaticResource Accent}" />
+                                                    <Label Text="{Binding ConflictLabel}" IsVisible="{Binding HasConflict}"
+                                                           Style="{StaticResource MetaLabel}" TextColor="{StaticResource Warning}" FontAttributes="Bold" />
+                                                </VerticalStackLayout>
+                                                <Button ImageSource="ui_delete_danger.png" ContentLayout="Left,6" Grid.Column="1" Clicked="OnRemoveAbsenceClicked" IsVisible="{Binding CanRemove}" Padding="0"
+                                                        Style="{StaticResource SecondaryButton}" WidthRequest="38" HeightRequest="38"
+                                                        SemanticProperties.Description="Abwesenheit entfernen" ToolTipProperties.Text="Abwesenheit entfernen" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

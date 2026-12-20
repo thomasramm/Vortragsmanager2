@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.Pages.MeinPlanPage"
+             Title="Mein Plan"
+             BackgroundColor="{StaticResource PageBackground}">
+    <Grid Padding="14,12" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+        <FlexLayout Wrap="Wrap" AlignItems="Center">
+            <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,16,6">
+                <Button ImageSource="ui_left.png" ContentLayout="Left,6" SemanticProperties.Description="Vorheriges Jahr" ToolTipProperties.Text="Vorheriges Jahr" Clicked="OnPreviousYearClicked" Style="{StaticResource CalendarToolbarArrow}" />
+                <Label Grid.Column="1" Text="{Binding YearLabel}" Style="{StaticResource CalendarToolbarPeriod}" />
+                <Button ImageSource="ui_right.png" ContentLayout="Left,6" Grid.Column="2" SemanticProperties.Description="Nächstes Jahr" ToolTipProperties.Text="Nächstes Jahr" Clicked="OnNextYearClicked" Style="{StaticResource CalendarToolbarArrow}" />
+            </Grid>
+            <Button ImageSource="ui_calendar.png" ContentLayout="Left,6" Text="{Binding HistoryToggleText}"
+                    IsVisible="{Binding CanToggleHistory}" Clicked="OnToggleHistoryClicked"
+                    Style="{StaticResource CalendarToolbarButton}" Margin="0,0,6,6" />
+            <Button ImageSource="ui_search.png" ContentLayout="Left,6" Text="Redner anfragen" Clicked="OnSpeakerRequestClicked"
+                    Style="{StaticResource CalendarToolbarButton}" Margin="0,0,6,6" />
+            <Button ImageSource="ui_inbox.png" ContentLayout="Left,6" Text="Offene Anfragen" Clicked="OnOpenInquiriesClicked"
+                    IsVisible="{Binding HasOpenInquiries}" Style="{StaticResource CalendarToolbarButton}" Margin="0,0,6,6" />
+            <Button ImageSource="ui_duties.png" ContentLayout="Left,6" Text="{Binding DutiesToggleText}" IsVisible="{Binding CanToggleDuties}"
+                    Clicked="OnToggleDutiesClicked" Style="{StaticResource CalendarToolbarButton}" Margin="0,0,6,6" />
+            <Button ImageSource="ui_absence.png" ContentLayout="Left,6" Text="{Binding AbsencesToggleText}" Clicked="OnToggleAbsencesClicked"
+                    Style="{StaticResource CalendarToolbarButton}" Margin="0,0,0,6" />
+        </FlexLayout>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="2">
+            <Label Text="{Binding UnplannedSummary}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
+            <Label Text="{Binding StatusMessage}" FontSize="12" TextColor="{StaticResource TextSecondary}" IsVisible="{Binding HasStatus}" />
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="2">
+            <ScrollView x:Name="PlanScroll" Orientation="Vertical">
+                <FlexLayout x:Name="MonthsLayout" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Start" AlignContent="Start" />
+            </ScrollView>
+            <VerticalStackLayout IsVisible="{Binding IsEmpty}" HorizontalOptions="Center" VerticalOptions="Center" Spacing="8">
+                <Label Text="Noch keine Planungsdaten" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" HorizontalTextAlignment="Center" />
+                <Label Text="Richte zuerst deine Planung auf der Übersicht ein." FontSize="14" TextColor="{StaticResource TextSecondary}" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>

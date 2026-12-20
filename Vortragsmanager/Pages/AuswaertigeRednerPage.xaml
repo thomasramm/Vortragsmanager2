@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Vortragsmanager.Maui.Pages.AuswaertigeRednerPage"
+             Title="Auswärtige Redner" BackgroundColor="{StaticResource PageBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="14,12" Spacing="12">
+            <Grid x:Name="CalendarPanel" RowDefinitions="Auto,Auto" RowSpacing="10">
+                <FlexLayout Wrap="Wrap" AlignItems="Center">
+                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,16,6">
+                        <Button ImageSource="ui_left.png" ContentLayout="Left,6" SemanticProperties.Description="Vorheriges Jahr" ToolTipProperties.Text="Vorheriges Jahr" Clicked="OnPreviousYearClicked" Style="{StaticResource CalendarToolbarArrow}" />
+                        <Label x:Name="YearLabel" Grid.Column="1" Style="{StaticResource CalendarToolbarPeriod}" />
+                        <Button ImageSource="ui_right.png" ContentLayout="Left,6" Grid.Column="2" SemanticProperties.Description="Nächstes Jahr" ToolTipProperties.Text="Nächstes Jahr" Clicked="OnNextYearClicked" Style="{StaticResource CalendarToolbarArrow}" />
+                    </Grid>
+                    <Button ImageSource="ui_add_light.png" ContentLayout="Left,6" Text="Neue Anfrage" Clicked="OnNewRequestClicked"
+                            Style="{StaticResource CalendarToolbarPrimaryButton}" Margin="0,0,0,6" />
+                </FlexLayout>
+                <Grid Grid.Row="1">
+                    <ScrollView Orientation="Vertical">
+                        <FlexLayout x:Name="CalendarMonthsLayout" Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Start" AlignContent="Start" />
+                    </ScrollView>
+                    <Label x:Name="CalendarStatusLabel" IsVisible="False" Style="{StaticResource BodyText}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                </Grid>
+            </Grid>
+
+            <VerticalStackLayout x:Name="RequestPanel" IsVisible="False" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Neue Anfrage" FontSize="23" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Verfügbarkeit prüfen und Antwort vorbereiten" FontSize="13" TextColor="{StaticResource TextSecondary}" />
+                    </VerticalStackLayout>
+                    <Button ImageSource="ui_calendar.png" ContentLayout="Left,6" Grid.Column="1" Text="Kalender" Clicked="OnCalendarClicked" Style="{StaticResource CalendarToolbarButton}" VerticalOptions="Center" />
+                </Grid>
+
+                <Border Style="{StaticResource SurfaceCard}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Angefragter Termin oder Monat" Style="{StaticResource SectionTitle}" />
+                        <DatePicker x:Name="RequestedDatePicker" DateSelected="OnDateSelected" />
+                        <HorizontalStackLayout Spacing="8">
+                            <Switch x:Name="MonthModeSwitch" Toggled="OnMonthModeToggled" />
+                            <Label Text="Alle Zusammenkünfte in diesem Monat prüfen" Style="{StaticResource BodyText}" VerticalTextAlignment="Center" />
+                        </HorizontalStackLayout>
+                        <Picker x:Name="CongregationPicker" Title="Anfragende Versammlung" ItemDisplayBinding="{Binding Name}" />
+                        <Button ImageSource="ui_search_light.png" ContentLayout="Left,6" Text="Freie Redner anzeigen" Clicked="OnFindAvailableClicked" Style="{StaticResource PrimaryButton}" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Freie eigene Redner" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Tippe einen Redner an, um einen Vortrag auszuwählen und eine Antwort vorzubereiten." Style="{StaticResource BodyText}" />
+                    <CollectionView ItemsSource="{Binding AvailableSpeakers}" SelectionMode="None" HeightRequest="280">
+                        <CollectionView.EmptyView>
+                            <Label Text="Keine freien Redner für diesen Termin gefunden." Style="{StaticResource BodyText}" Padding="8" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,8" Padding="14">
+                                    <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnSpeakerTapped" /></Border.GestureRecognizers>
+                                    <VerticalStackLayout Spacing="3">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" />
+                                        <Label Text="{Binding Congregation}" Style="{StaticResource MetaLabel}" />
+                                        <Label Text="{Binding AvailabilitySummary}" Style="{StaticResource MetaLabel}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+
+                <Border x:Name="DraftPanel" Style="{StaticResource InfoCard}" IsVisible="False">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Antwort vorbereiten" Style="{StaticResource SectionTitle}" />
+                        <Label x:Name="DraftSummary" Style="{StaticResource BodyText}" />
+                        <Label Text="Mail an die anfragende Versammlung" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                        <Editor x:Name="CoordinatorMailEditor" AutoSize="TextChanges" MinimumHeightRequest="140" />
+                        <Button ImageSource="ui_copy_light.png" ContentLayout="Left,6" Text="Text kopieren" Clicked="OnCopyCoordinatorMailClicked" Style="{StaticResource PrimaryButton}" HorizontalOptions="Start" />
+                        <VerticalStackLayout x:Name="SpeakerMailPanel" Spacing="8">
+                            <Label Text="Mail an den Redner" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                            <Editor x:Name="SpeakerMailEditor" AutoSize="TextChanges" MinimumHeightRequest="140" />
+                            <Button ImageSource="ui_copy_light.png" ContentLayout="Left,6" Text="Text kopieren" Clicked="OnCopySpeakerMailClicked" Style="{StaticResource PrimaryButton}" HorizontalOptions="Start" />
+                        </VerticalStackLayout>
+                        <Button ImageSource="ui_save_light.png" ContentLayout="Left,6" x:Name="SaveDraftButton" Text="Entscheidung speichern" Clicked="OnSaveBookingClicked" Style="{StaticResource PrimaryButton}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
