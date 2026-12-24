@@ -28,12 +28,13 @@ a:focus-visible, summary:focus-visible, main:focus-visible {
   margin-inline: auto;
   padding: .9rem clamp(1rem, 3vw, 2.5rem);
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: .25rem 1.4rem;
 }
 .brand { color: inherit; text-decoration: none; font-weight: 720; font-size: 1.15rem; }
 .brand:hover { text-decoration: underline; }
+.brand img { vertical-align: middle; margin-inline-end: .5rem; }
 .brand span { margin-inline-start: .25rem; color: #b6d6f1; font-weight: 600; }
 .masthead-label { color: #d5e5f4; font-size: .95rem; }
 
