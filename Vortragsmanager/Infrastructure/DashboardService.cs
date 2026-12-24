@@ -244,23 +244,33 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
         cancellationToken.ThrowIfCancellationRequested();
         var weekKey = GetWeekKey(referenceDate);
         var meetingDate = GetMeetingDate(weekKey, meetingDay);
+        var ownEntries = ReadOwnPlan(connection, weekKey);
+        var externalEntries = ReadExternalSpeakers(connection, weekKey, bookingsOnly);
         return new UpcomingWeek(
             weekKey,
             $"KW {weekKey % 100:00}",
             meetingDate.ToString("dddd, d. MMMM yyyy", GermanCulture),
-            ReadOwnPlan(connection, weekKey),
-            ReadExternalSpeakers(connection, weekKey, bookingsOnly),
-            meetingDate);
+            JoinSchedule(ownEntries, "Noch nichts eingeplant"),
+            JoinSchedule(externalEntries, UpcomingWeek.NoExternalPlan),
+            meetingDate)
+        {
+            OwnEntries = ownEntries,
+            ExternalEntries = externalEntries
+        };
     }
 
-    private static string ReadOwnPlan(SqliteConnection connection, int weekKey)
+    private static string JoinSchedule<TBooking>(IReadOnlyList<ScheduleEntry<TBooking>> entries, string emptyText)
+        where TBooking : class =>
+        entries.Count == 0 ? emptyText : string.Join(Environment.NewLine + Environment.NewLine, entries.Select(entry => entry.Text));
+
+    private static IReadOnlyList<ScheduleEntry<PlanAssignment>> ReadOwnPlan(SqliteConnection connection, int weekKey)
     {
-        var entries = new List<string>();
+        var entries = new List<ScheduleEntry<PlanAssignment>>();
         using (var invitation = connection.CreateCommand())
         {
             invitation.CommandText = """
                 SELECT i.Status, i.IdConregation, requested.Name, s.Name, speakerCongregation.Name,
-                       i.IdVortrag, t.Thema, i.Kommentar
+                       i.IdVortrag, t.Thema, i.Kommentar, i.IdAltester
                 FROM Invitation i
                 LEFT JOIN Conregation requested ON requested.Id = i.IdConregation
                 LEFT JOIN Speaker s ON s.Id = i.IdAltester
@@ -291,7 +301,10 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
                     entry += $"\nVortrag {talkNumber}{(string.IsNullOrWhiteSpace(talkTitle) ? "" : $" · {talkTitle}")}";
                 if (!string.IsNullOrWhiteSpace(comment))
                     entry += $"\n{comment}";
-                entries.Add(entry);
+                var booking = status == 1 && !reader.IsDBNull(1) && !reader.IsDBNull(5) && !reader.IsDBNull(8)
+                    ? new PlanAssignment(weekKey, reader.GetInt32(8), reader.GetInt32(5), reader.GetInt32(1))
+                    : null;
+                entries.Add(new(entry, booking));
             }
         }
 
@@ -317,19 +330,20 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
                 if (!string.IsNullOrWhiteSpace(topic)) details.Add(topic);
                 if (!string.IsNullOrWhiteSpace(speaker)) details.Add(speaker);
                 if (!string.IsNullOrWhiteSpace(talkNumber)) details.Add($"Vortrag {talkNumber}{(string.IsNullOrWhiteSpace(talkTitle) ? "" : $" · {talkTitle}")}");
-                entries.Add(details.Count == 0 ? title : $"{title}\n{string.Join(" · ", details)}");
+                entries.Add(new(details.Count == 0 ? title : $"{title}\n{string.Join(" · ", details)}"));
             }
         }
 
-        return entries.Count == 0 ? "Noch nichts eingeplant" : string.Join(Environment.NewLine + Environment.NewLine, entries);
+        return entries;
     }
 
-    private static string ReadExternalSpeakers(SqliteConnection connection, int weekKey, bool bookingsOnly)
+    private static IReadOnlyList<ScheduleEntry<ExternalBookingCalendarEntry>> ReadExternalSpeakers(SqliteConnection connection, int weekKey, bool bookingsOnly)
     {
-        var entries = new List<string>();
+        var entries = new List<ScheduleEntry<ExternalBookingCalendarEntry>>();
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT s.Name, c.Name, o.Reason, o.IdTalk, t.Thema
+        command.CommandText = $"""
+            SELECT s.Name, c.Name, o.Reason, o.IdTalk, t.Thema, o.IdSpeaker, o.IdConregation,
+                   {ExternalBookingService.MeetingDaySql}
             FROM Outside o
             LEFT JOIN Speaker s ON s.Id = o.IdSpeaker
             LEFT JOIN Conregation c ON c.Id = o.IdConregation
@@ -349,19 +363,24 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
             var reason = reader.IsDBNull(2) ? 0 : reader.GetInt32(2);
             if (reason == 1)
             {
-                entries.Add($"{speaker} · nicht verfügbar");
+                entries.Add(new($"{speaker} · nicht verfügbar"));
                 continue;
             }
 
             var talkNumber = reader.IsDBNull(3) ? null : reader.GetInt32(3).ToString(CultureInfo.InvariantCulture);
             var talkTitle = ReadText(reader, 4);
             var entry = string.IsNullOrWhiteSpace(congregation) ? speaker : $"{speaker} in {congregation}";
-            if (!string.IsNullOrWhiteSpace(talkNumber))
-                entry += $"\nVortrag {talkNumber}{(string.IsNullOrWhiteSpace(talkTitle) ? "" : $" · {talkTitle}")}";
-            entries.Add(entry);
+            var talk = talkNumber is null ? "" : $"Vortrag {talkNumber}{(string.IsNullOrWhiteSpace(talkTitle) ? "" : $" · {talkTitle}")}";
+            if (talk.Length > 0) entry += $"\n{talk}";
+            var booking = reason == 0 && !reader.IsDBNull(5) && !reader.IsDBNull(6)
+                ? new ExternalBookingCalendarEntry(GetMeetingDate(weekKey, reader.GetInt32(7)), weekKey,
+                    reader.GetInt32(5), reader.GetInt32(6), reader.IsDBNull(3) ? null : reader.GetInt32(3),
+                    speaker, congregation ?? "Versammlung unbekannt", talk)
+                : null;
+            entries.Add(new(entry, booking));
         }
 
-        return entries.Count == 0 ? UpcomingWeek.NoExternalPlan : string.Join(Environment.NewLine + Environment.NewLine, entries);
+        return entries;
     }
 
     private static int ReadParameter(SqliteConnection connection, string name, int defaultValue)
@@ -406,11 +425,15 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
 
 public sealed record UpcomingWeek(int WeekKey, string WeekLabel, string MeetingDate, string OwnPlan, string ExternalPlan, DateTime MeetingDateValue)
 {
+    internal IReadOnlyList<ScheduleEntry<PlanAssignment>> OwnEntries { get; init; } = [];
+    internal IReadOnlyList<ScheduleEntry<ExternalBookingCalendarEntry>> ExternalEntries { get; init; } = [];
     internal const string NoExternalPlan = "Keine auswärtigen Termine";
     public bool IsUnplanned => OwnPlan == "Noch nichts eingeplant";
     public bool HasExternalPlan => ExternalPlan != NoExternalPlan;
     public bool HasPlanEntry => !IsUnplanned;
 }
+
+internal sealed record ScheduleEntry<TBooking>(string Text, TBooking? Booking = null) where TBooking : class;
 
 public sealed record SpeakerExportItem(string Name, string Phone, string Mobile, string Talks, string PublicInfo);
 

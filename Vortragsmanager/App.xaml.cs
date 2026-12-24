@@ -40,7 +40,7 @@ public partial class App : Application
 		var plan = new Pages.MeinPlanPage(_dashboard, _planning, _speakerRequests, _duties, _settings, _catalog, _management);
 		var synchronization = new Pages.SynchronisierenPage(_sync, _conflicts);
 		var window = new Window(new AppNavigationShell(
-			new MainPage(_database, _dashboard, _speakerRequests, _sync, _settings, _duties, _management, synchronization),
+			new MainPage(_database, _dashboard, _planning, _externalBooking, _speakerRequests, _sync, _settings, _duties, _management, synchronization),
 			plan,
 			new Pages.AuswaertigeRednerPage(_externalBooking),
 

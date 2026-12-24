@@ -480,27 +480,12 @@ public partial class MeinPlanPage : ContentPage
         catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException) { await DisplayAlertAsync("Löschen nicht möglich", exception.Message, "OK"); }
     }
 
-    private async Task SendReminderAsync(PlanCalendarEntry entry)
+    private Task SendReminderAsync(PlanCalendarEntry entry)
     {
-        if (entry.SpeakerId is null || entry.TalkId is null || entry.CongregationId is null) return;
+        if (entry.SpeakerId is null || entry.TalkId is null || entry.CongregationId is null) return Task.CompletedTask;
         var assignment = new PlanAssignment(entry.WeekKey, entry.SpeakerId.Value, entry.TalkId.Value, entry.CongregationId.Value);
-        try
-        {
-            var mail = await _planning.CreateReminderMailAsync(assignment);
-            var editor = new Editor { Text = mail, AutoSize = EditorAutoSizeOption.TextChanges, MinimumHeightRequest = 280 };
-            var copy = new Button { Text = "Mailtext kopieren und protokollieren", Style = (Style)Application.Current!.Resources["PrimaryButton"] };
-            ButtonIcons.Set(copy, "copy_light");
-            copy.Clicked += async (_, _) =>
-            {
-                try { await Clipboard.Default.SetTextAsync(editor.Text ?? ""); await _planning.MarkReminderSentAsync(assignment, editor.Text ?? ""); await Navigation.PopModalAsync(); await LoadYearPlanAsync(); }
-                catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException) { await DisplayAlertAsync("Erinnerung nicht gespeichert", exception.Message, "OK"); }
-            };
-            var cancel = new Button { Text = "Abbrechen", Style = (Style)Application.Current!.Resources["SecondaryButton"] };
-            ButtonIcons.Set(cancel, "close");
-            cancel.Clicked += async (_, _) => await Navigation.PopModalAsync();
-            await Navigation.PushModalAsync(new ContentPage { Title = "Erinnerungsmail", BackgroundColor = (Color)Application.Current!.Resources["PageBackground"], Content = new VerticalStackLayout { Padding = 16, Spacing = 10, Children = { new Label { Text = "Erinnerungsmail bearbeiten", FontSize = 20, FontAttributes = FontAttributes.Bold }, editor, copy, cancel } } });
-        }
-        catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException) { await DisplayAlertAsync("Erinnerungsmail nicht verfügbar", exception.Message, "OK"); }
+        return ReminderMailPage.ShowAsync(this, () => _planning.CreateReminderMailAsync(assignment),
+            text => _planning.MarkReminderSentAsync(assignment, text), () => LoadYearPlanAsync());
     }
 
     private async Task ShowEventActionsAsync(PlanCalendarWeek week, PlanCalendarEntry entry)

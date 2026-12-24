@@ -28,16 +28,16 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>Vortragsmanager</ApplicationTitle>
+		<ApplicationTitle>Vortragsmanager DeLuxe 2</ApplicationTitle>
 
 		<!-- App Identifier -->
 		<ApplicationId>de.thomasramm.vortragsmanager</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>2.0.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
-		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+		<!-- Keep local development unpackaged. Store packages are opt-in. -->
 		<WindowsPackageType>None</WindowsPackageType>
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
@@ -50,6 +50,20 @@
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(RuntimeIdentifierOverride)' != ''">
 		<RuntimeIdentifier>$(RuntimeIdentifierOverride)</RuntimeIdentifier>
 	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(BuildMicrosoftStorePackage)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<WindowsPackageType>MSIX</WindowsPackageType>
+		<SelfContained>true</SelfContained>
+		<GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+		<UapAppxPackageBuildMode>StoreUpload</UapAppxPackageBuildMode>
+		<AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+		<AppxBundle>Never</AppxBundle>
+	</PropertyGroup>
+
+	<Target Name="ValidateMicrosoftStorePackage" BeforeTargets="PrepareForBuild"
+		Condition="'$(BuildMicrosoftStorePackage)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<Error Condition="'$(Configuration)' != 'Release'" Text="Erstelle das Microsoft-Store-Paket mit der Konfiguration Release." />
+	</Target>
 
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' and '$(Configuration)' == 'Release'">
 		<AndroidPackageFormats>apk</AndroidPackageFormats>

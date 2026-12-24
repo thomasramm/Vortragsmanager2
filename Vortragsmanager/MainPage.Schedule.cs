@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Maui.Layouts;
 using Vortragsmanager.Maui.Infrastructure;
+using Vortragsmanager.Maui.Pages;
 
 namespace Vortragsmanager.Maui;
 
@@ -72,7 +73,7 @@ public partial class MainPage
         }
     }
 
-    private static Border BuildMeetingCard(UpcomingWeek week, bool isNext, bool alignDates)
+    private Border BuildMeetingCard(UpcomingWeek week, bool isNext, bool alignDates)
     {
         var resources = Application.Current!.Resources;
         var body = new VerticalStackLayout { Spacing = 6 };
@@ -94,16 +95,27 @@ public partial class MainPage
         date.Add(calendarWeek, 1, 0);
         body.Children.Add(date);
 
-        var ownPlan = MeetingLabel(week.OwnPlan, "BodyText");
-        if (week.IsUnplanned) ownPlan.TextColor = (Color)resources["Warning"];
-        body.Children.Add(ownPlan);
+        if (week.IsUnplanned)
+        {
+            var ownPlan = MeetingLabel(week.OwnPlan, "BodyText");
+            ownPlan.TextColor = (Color)resources["Warning"];
+            body.Children.Add(ownPlan);
+        }
+        else
+        {
+            foreach (var entry in week.OwnEntries)
+                body.Children.Add(BuildScheduleEntry(entry, booking => ReminderMailPage.ShowAsync(this,
+                    () => _planning.CreateReminderMailAsync(booking), text => _planning.MarkReminderSentAsync(booking, text))));
+        }
         if (week.HasExternalPlan)
         {
             body.Children.Add(new BoxView { HeightRequest = 1, Color = (Color)resources["Border"], Margin = new Thickness(0, 3) });
             var away = MeetingLabel("Auswärts", "MetaValue");
             away.FontAttributes = FontAttributes.Bold;
             body.Children.Add(away);
-            body.Children.Add(MeetingLabel(week.ExternalPlan, "BodyText"));
+            foreach (var entry in week.ExternalEntries)
+                body.Children.Add(BuildScheduleEntry(entry, booking => ReminderMailPage.ShowAsync(this,
+                    () => _externalBooking.CreateReminderMailAsync(booking), text => _externalBooking.LogReminderAsync(booking, text))));
         }
 
         return new Border
@@ -112,6 +124,28 @@ public partial class MainPage
             Padding = 13,
             Content = body
         };
+    }
+
+    private static View BuildScheduleEntry<TBooking>(ScheduleEntry<TBooking> entry, Func<TBooking, Task> remind)
+        where TBooking : class
+    {
+        var label = MeetingLabel(entry.Text, "BodyText");
+        if (entry.Booking is not { } booking) return label;
+
+        var button = ButtonIcons.Set(new Button
+        {
+            Style = (Style)Application.Current!.Resources["SecondaryButton"],
+            Padding = 7,
+            WidthRequest = 40,
+            MinimumHeightRequest = 40,
+            VerticalOptions = LayoutOptions.Start
+        }, "mail", spacing: 0);
+        ButtonIcons.Describe(button, $"Erinnerungsmail für {entry.Text.Split('\n')[0]}");
+        button.Clicked += async (_, _) => await remind(booking);
+        var row = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 8 };
+        row.Add(label, 0, 0);
+        row.Add(button, 1, 0);
+        return row;
     }
 
     private static Label MeetingLabel(string text, string style) => new()

@@ -8,6 +8,12 @@ namespace Vortragsmanager.Maui.Infrastructure;
 
 public sealed class ExternalBookingService(LegacyDatabaseImporter database)
 {
+    internal const string MeetingDaySql = """
+        COALESCE((SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr=o.Datum/100 LIMIT 1),
+                 (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr<=o.Datum/100 ORDER BY z.Jahr DESC LIMIT 1),
+                 (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation ORDER BY z.Jahr LIMIT 1),0)
+        """;
+
     public async Task<IReadOnlyList<ExternalBookingMonth>> GetBookedMonthsAsync(int year, CancellationToken cancellationToken = default)
     {
         var status = await database.GetStatusAsync(cancellationToken);
@@ -17,12 +23,9 @@ public sealed class ExternalBookingService(LegacyDatabaseImporter database)
             cancellationToken.ThrowIfCancellationRequested();
             using var connection = Open(status.DatabasePath);
             using var command = connection.CreateCommand();
-            command.CommandText = """
+            command.CommandText = $"""
                 SELECT o.Datum,o.IdSpeaker,o.IdConregation,COALESCE(s.Name,'Redner unbekannt'),COALESCE(c.Name,'Versammlung unbekannt'),
-                       o.IdTalk,COALESCE(t.Thema,''),
-                       COALESCE((SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr=o.Datum/100 LIMIT 1),
-                                (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr<=o.Datum/100 ORDER BY z.Jahr DESC LIMIT 1),
-                                (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation ORDER BY z.Jahr LIMIT 1),0)
+                       o.IdTalk,COALESCE(t.Thema,''),{MeetingDaySql}
                 FROM Outside o LEFT JOIN Speaker s ON s.Id=o.IdSpeaker
                 LEFT JOIN Conregation c ON c.Id=o.IdConregation LEFT JOIN Talks t ON t.Nummer=o.IdTalk
                 WHERE COALESCE(o.Reason,0)=0 ORDER BY o.Datum,o.IdSpeaker,c.Name;

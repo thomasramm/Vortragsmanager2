@@ -377,36 +377,9 @@ public partial class AuswaertigeRednerPage : ContentPage
         }
     }
 
-    private async Task SendReminderAsync(ExternalBookingCalendarEntry booking)
-    {
-        try
-        {
-            var editor = new Editor { Text = await _service.CreateReminderMailAsync(booking), AutoSize = EditorAutoSizeOption.TextChanges, MinimumHeightRequest = 280 };
-            var page = new ContentPage { Title = "Erinnerungsmail", BackgroundColor = (Color)Application.Current!.Resources["PageBackground"] };
-            var copy = ButtonIcons.Set(new Button { Text = "Text kopieren und protokollieren", Style = (Style)Application.Current.Resources["PrimaryButton"] }, "copy_light");
-            copy.Clicked += async (_, _) =>
-            {
-                try
-                {
-                    await Clipboard.Default.SetTextAsync(editor.Text ?? "");
-                    await _service.LogReminderAsync(booking, editor.Text ?? "");
-                    await Navigation.PopModalAsync();
-                }
-                catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
-                {
-                    await DisplayAlertAsync("Erinnerung nicht gespeichert", exception.Message, "OK");
-                }
-            };
-            var close = ButtonIcons.Set(new Button { Text = "Abbrechen", Style = (Style)Application.Current.Resources["SecondaryButton"] }, "close");
-            close.Clicked += async (_, _) => await Navigation.PopModalAsync();
-            page.Content = new VerticalStackLayout { Padding = 16, Spacing = 10, Children = { new Label { Text = $"Erinnerung für {booking.SpeakerName}", FontSize = 20, FontAttributes = FontAttributes.Bold }, editor, copy, close } };
-            await Navigation.PushModalAsync(page);
-        }
-        catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
-        {
-            await DisplayAlertAsync("Erinnerungsmail nicht verfügbar", exception.Message, "OK");
-        }
-    }
+    private Task SendReminderAsync(ExternalBookingCalendarEntry booking) =>
+        ReminderMailPage.ShowAsync(this, () => _service.CreateReminderMailAsync(booking),
+            text => _service.LogReminderAsync(booking, text));
 
     private static async Task CopyMailAsync(string? text)
     {

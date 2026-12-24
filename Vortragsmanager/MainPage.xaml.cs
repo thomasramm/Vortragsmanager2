@@ -7,6 +7,8 @@ public partial class MainPage : ContentPage
 {
     private readonly LegacyDatabaseImporter _database;
     private readonly DashboardService _dashboard;
+    private readonly PlanningService _planning;
+    private readonly ExternalBookingService _externalBooking;
     private readonly SpeakerRequestService _speakerRequests;
     private readonly LanSyncService _sync;
     private readonly AppSettings _settings;
@@ -17,12 +19,15 @@ public partial class MainPage : ContentPage
     private bool _databaseError;
     private int _unplannedWeeks;
 
-    internal MainPage(LegacyDatabaseImporter database, DashboardService dashboard, SpeakerRequestService speakerRequests, LanSyncService sync, AppSettings settings, MeetingDutyService duties, ManagementService management,
+    internal MainPage(LegacyDatabaseImporter database, DashboardService dashboard, PlanningService planning, ExternalBookingService externalBooking,
+        SpeakerRequestService speakerRequests, LanSyncService sync, AppSettings settings, MeetingDutyService duties, ManagementService management,
         Pages.SynchronisierenPage synchronization)
     {
         InitializeComponent();
         _database = database;
         _dashboard = dashboard;
+        _planning = planning;
+        _externalBooking = externalBooking;
         _speakerRequests = speakerRequests;
         _sync = sync;
         _settings = settings;
