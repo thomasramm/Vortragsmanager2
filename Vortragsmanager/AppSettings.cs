@@ -16,6 +16,11 @@ public sealed class AppSettings
     public bool ShowDutiesInPlan => _demo ? _demoShowsDuties : MeetingDutiesEnabled && Preferences.Default.Get(ShowInPlanKey, false);
     public bool ShowAbsencesInPlan => _demo ? _demoShowsAbsences : Preferences.Default.Get(ShowAbsencesKey, false);
     public bool SyncEnabled => Preferences.Default.Get(SyncEnabledKey, true);
+    internal bool AutomaticBackupsEnabled
+    {
+        get => Preferences.Default.Get(nameof(AutomaticBackupsEnabled), true);
+        set => Preferences.Default.Set(nameof(AutomaticBackupsEnabled), value);
+    }
 
     public int CatalogUpdateDays => Preferences.Default.Get("CatalogUpdateDays", 0);
     public event EventHandler? Changed;

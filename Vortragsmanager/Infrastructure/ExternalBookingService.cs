@@ -6,12 +6,14 @@ using Microsoft.Data.Sqlite;
 
 namespace Vortragsmanager.Maui.Infrastructure;
 
-public sealed class ExternalBookingService(LegacyDatabaseImporter database)
+public sealed partial class ExternalBookingService(LegacyDatabaseImporter database)
 {
-    internal const string MeetingDaySql = """
-        COALESCE((SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr=o.Datum/100 LIMIT 1),
-                 (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr<=o.Datum/100 ORDER BY z.Jahr DESC LIMIT 1),
-                 (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation ORDER BY z.Jahr LIMIT 1),0)
+    internal static readonly string MeetingDaySql = MeetingValueSql("Tag", "0");
+
+    private static string MeetingValueSql(string column, string fallback) => $"""
+        COALESCE((SELECT z.{column} FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr=o.Datum/100 LIMIT 1),
+                 (SELECT z.{column} FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation AND z.Jahr<=o.Datum/100 ORDER BY z.Jahr DESC LIMIT 1),
+                 (SELECT z.{column} FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation ORDER BY z.Jahr LIMIT 1),{fallback})
         """;
 
     public async Task<IReadOnlyList<ExternalBookingMonth>> GetBookedMonthsAsync(int year, CancellationToken cancellationToken = default)
@@ -468,11 +470,15 @@ public sealed class ExternalBookingService(LegacyDatabaseImporter database)
     {
         command.Parameters.AddWithValue("$week", week); command.Parameters.AddWithValue("$speaker", speakerId); command.Parameters.AddWithValue("$congregation", congregationId); command.Parameters.AddWithValue("$talk", talkId ?? -1);
     }
-    private static void AddBookingActivity(SqliteConnection connection, SqliteTransaction transaction, ExternalBookingCalendarEntry booking, int type, string details, string mail)
+    private static void AddBookingActivity(SqliteConnection connection, SqliteTransaction transaction, ExternalBookingCalendarEntry booking, int type, string details, string mail) =>
+        AddActivity(connection, transaction, booking.CongregationId, booking.SpeakerId, booking.TalkId, booking.WeekKey, type, details, mail);
+
+    private static void AddActivity(SqliteConnection connection, SqliteTransaction transaction,
+        int? congregation, int? speaker, int? talk, int? week, int type, string details, string mail)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "INSERT INTO Activity(Id,Datum,VersammlungId,RednerId,VortragId,KalenderDatum,Type,Objekt,Kommentar,Mails) SELECT COALESCE(MAX(Id),0)+1,$date,$congregation,$speaker,$talk,$week,$type,$object,'',$mail FROM Activity;";
-        command.Parameters.AddWithValue("$date", DateTime.Now.ToString("O")); command.Parameters.AddWithValue("$congregation", booking.CongregationId); command.Parameters.AddWithValue("$speaker", booking.SpeakerId); command.Parameters.AddWithValue("$talk", booking.TalkId is null ? DBNull.Value : booking.TalkId.Value); command.Parameters.AddWithValue("$week", booking.WeekKey); command.Parameters.AddWithValue("$type", type); command.Parameters.AddWithValue("$object", details); command.Parameters.AddWithValue("$mail", mail); command.ExecuteNonQuery();
+        command.Parameters.AddWithValue("$date", DateTime.Now.ToString("O")); command.Parameters.AddWithValue("$congregation", (object?)congregation ?? DBNull.Value); command.Parameters.AddWithValue("$speaker", (object?)speaker ?? DBNull.Value); command.Parameters.AddWithValue("$talk", (object?)talk ?? DBNull.Value); command.Parameters.AddWithValue("$week", (object?)week ?? DBNull.Value); command.Parameters.AddWithValue("$type", type); command.Parameters.AddWithValue("$object", details); command.Parameters.AddWithValue("$mail", mail); command.ExecuteNonQuery();
     }
     private static string GetParameter(SqliteConnection connection, string name)
     {
@@ -491,10 +497,10 @@ public sealed class ExternalBookingService(LegacyDatabaseImporter database)
     }
     private static CongregationMailInfo ReadCongregation(SqliteConnection connection, int id)
     {
-        using var command = connection.CreateCommand(); command.CommandText = "SELECT Name,Kreis,Anschrift1,Anschrift2,Anreise,Telefon,Koordinator,KoordinatorMail,KoordinatorJw,Zoom FROM Conregation WHERE Id=$id;"; command.Parameters.AddWithValue("$id", id);
+        using var command = connection.CreateCommand(); command.CommandText = "SELECT Name,Kreis,Anschrift1,Anschrift2,Anreise,Telefon,Koordinator,KoordinatorMail,KoordinatorJw,Zoom,KoordinatorTelefon,KoordinatorMobil FROM Conregation WHERE Id=$id;"; command.Parameters.AddWithValue("$id", id);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) throw new InvalidOperationException("Die ausgewählte Versammlung wurde nicht gefunden.");
-        return new CongregationMailInfo(Text(reader,0), reader.IsDBNull(1) ? "" : reader.GetInt32(1).ToString(), Text(reader,2), Text(reader,3), Text(reader,4), Text(reader,5), Text(reader,6), Text(reader,7), Text(reader,8), Text(reader,9));
+        return new CongregationMailInfo(Text(reader,0), reader.IsDBNull(1) ? "" : reader.GetInt32(1).ToString(), Text(reader,2), Text(reader,3), Text(reader,4), Text(reader,5), Text(reader,6), Text(reader,7), Text(reader,8), Text(reader,9), Text(reader,10), Text(reader,11));
     }
     private static string ReadMeetingTime(SqliteConnection connection, int congregationId, DateTime date)
     {
@@ -532,7 +538,8 @@ public sealed class ExternalBookingService(LegacyDatabaseImporter database)
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()); connection.Open(); return connection;
     }
-    private sealed record CongregationMailInfo(string Name, string District, string Address1, string Address2, string Travel, string Phone, string Coordinator, string CoordinatorMail, string CoordinatorJwMail, string Zoom);
+    private sealed record CongregationMailInfo(string Name, string District, string Address1, string Address2, string Travel,
+        string Phone, string Coordinator, string CoordinatorMail, string CoordinatorJwMail, string Zoom, string CoordinatorPhone, string CoordinatorMobile);
 }
 
 public sealed record ExternalSpeakerOption(int Id, string Name, string Congregation, IReadOnlyList<int>? AvailableWeekKeys = null)

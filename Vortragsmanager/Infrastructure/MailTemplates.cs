@@ -14,6 +14,7 @@ internal static class MailTemplates
     internal static readonly MailTemplate[] All =
     [
         new(1, "Redner anfragen", "Empfänger = {Koordinator Mail}\nBetreff = Redneranfrage\n\nAn Versammlung {Versammlung}\n\nHallo {Koordinator Name},\n\nich würde gerne folgende Redner mit den angegebenen Vorträgen einladen:\n{Liste Redner}\n\nFolgende Termine sind noch frei:\n{Freie Termine}\n\n{Signatur}"),
+        new(2, "Liste der Auswärtstermine an Redner", "Empfänger = {Redner Mail}\nBetreff = Vortragseinladungen\n\nHallo,\n\nhier ist die Liste der vereinbarten Auswärtstermine:\n\n{Redner Termine}\n\n{Signatur}"),
         new(3, "Auswärtige Anfrage ablehnen", "Empfänger = {Koordinator Mail}\nBetreff = Rückmeldung zur Redneranfrage\n\nHallo {Koordinator Name},\n\nleider können wir für den {Datum} keinen Redner zusagen.\n\n{Signatur}", "{Redner}, {Vortrag}, {Versammlung}"),
         new(5, "Auswärtige Anfrage bestätigen", "Empfänger = {Koordinator Mail}\nBetreff = Rednerzusage\n\nHallo {Koordinator Name},\n\nwir bestätigen den Redner {Redner} für den {Datum}. Vortrag: {Vortrag}.\n\n{Signatur}", "{Versammlung}"),
         new(6, "Auswärtige Einladung an den Redner", "Empfänger = {Redner Mail}\nBetreff = Einladung zum Vortrag\n\nHallo {Redner Name},\n\nwir bestätigen deinen Vortrag am {Datum} in der Versammlung {Versammlung}.\nVortrag: {Vortrag}\nZusammenkunftszeit: {Versammlung Zusammenkunftszeit}\n\n{Signatur}", "{Redner Versammlung}, {Versammlung Anschrift1}, {Versammlung Anschrift2}, {Versammlung Telefon}, {Versammlung Zoom}"),

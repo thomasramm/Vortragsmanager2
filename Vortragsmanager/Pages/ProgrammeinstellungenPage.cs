@@ -115,7 +115,7 @@ internal sealed class ProgrammeinstellungenPage : RosterEditorPage
     private Task DeleteAsync() => RunPageOperationAsync(async () =>
     {
         if (!await DisplayAlertAsync("Lokale Datenbank unwiederbringlich löschen?",
-            "Alle lokal gespeicherten Daten und Änderungen gehen unwiederbringlich verloren. Ohne eine zuvor exportierte Sicherungsdatei kannst du sie auf diesem Gerät nicht wiederherstellen.",
+            "Die aktuelle lokale Datenbank wird gelöscht. Bereits erstellte Sicherungen und exportierte Dateien bleiben verfügbar.",
             "Ich bestätige das Löschen", "Abbrechen")) return;
 
         await DatabaseFiles.DeleteLocalAsync(_database, _sync, _settings);

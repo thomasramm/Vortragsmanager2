@@ -13,7 +13,11 @@
                         <Button ImageSource="ui_right.png" ContentLayout="Left,6" Grid.Column="2" SemanticProperties.Description="Nächstes Jahr" ToolTipProperties.Text="Nächstes Jahr" Clicked="OnNextYearClicked" Style="{StaticResource CalendarToolbarArrow}" />
                     </Grid>
                     <Button ImageSource="ui_add_light.png" ContentLayout="Left,6" Text="Neue Anfrage" Clicked="OnNewRequestClicked"
-                            Style="{StaticResource CalendarToolbarPrimaryButton}" Margin="0,0,0,6" />
+                            Style="{StaticResource CalendarToolbarPrimaryButton}" Margin="0,0,8,6" />
+                    <Button x:Name="BookingFilterButton" ImageSource="ui_filter.png" ContentLayout="Left,6" Text="Filter" Clicked="OnBookingFilterClicked"
+                            Style="{StaticResource CalendarToolbarButton}" Margin="0,0,8,6" IsEnabled="False" />
+                    <Button x:Name="SendListButton" ImageSource="ui_list.png" ContentLayout="Left,6" Text="Liste senden" Clicked="OnSendListClicked"
+                            Style="{StaticResource CalendarToolbarButton}" Margin="0,0,0,6" IsEnabled="False" />
                 </FlexLayout>
                 <Grid Grid.Row="1">
                     <ScrollView Orientation="Vertical">

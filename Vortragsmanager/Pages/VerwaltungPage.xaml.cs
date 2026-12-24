@@ -13,7 +13,8 @@ public partial class VerwaltungPage : ContentPage
     private int _menuCount;
     private string _statusMessage = "";
 
-    internal VerwaltungPage(ManagementService management, AppSettings settings, LegacyDatabaseImporter database, LanSyncService sync, TalkCatalogService catalog, SynchronisierenPage synchronization)
+    internal VerwaltungPage(ManagementService management, AppSettings settings, LegacyDatabaseImporter database, LanSyncService sync,
+        TalkCatalogService catalog, SynchronisierenPage synchronization, AutomaticBackups backups)
     {
         InitializeComponent();
         _management = management;
@@ -29,6 +30,7 @@ public partial class VerwaltungPage : ContentPage
         AddMenuButton("Vortragsthemen", "ui_topics.png", OpenTalkCatalogAsync);
         AddMenuButton("Vorlagen", "ui_templates.png", OpenTemplatesAsync);
         AddMenuButton("Programmeinstellungen", "ui_settings.png", () => Navigation.PushModalAsync(new ProgrammeinstellungenPage(_settings, _database, _sync, _catalog)));
+        AddMenuButton("Sicherungen", "ui_history.png", () => Navigation.PushModalAsync(new BackupHistoryPage(backups, settings)));
         AddMenuButton("Changelog", "ui_history.png", OpenChangelogAsync);
         ArrangeManagementMenu();
         settings.Changed += (_, _) =>

@@ -896,6 +896,13 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
 
     private static string? ApplyActivityEvent(SqliteConnection connection, SqliteTransaction transaction, JsonElement payload, SyncWireChange change)
     {
+        if (ReadActivityType(payload, 2) == 4)
+        {
+            var own = payload.GetProperty("CongregationId").GetInt32();
+            var recipient = payload.GetProperty("SpeakerId").GetInt32();
+            ApplyActivity(connection, transaction, payload, null, own >= 0 ? own : null, recipient >= 0 ? recipient : null, null, 4, change.CreatedUtc);
+            return null;
+        }
         var week = payload.GetProperty("Week").GetInt32();
         var speaker = payload.GetProperty("SpeakerId").GetInt32();
         var congregation = payload.GetProperty("CongregationId").GetInt32();

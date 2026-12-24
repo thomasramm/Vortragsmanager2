@@ -102,22 +102,32 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
         }
     }
 
-    public async Task<string> CreateBackupAsync(CancellationToken cancellationToken = default)
+    public async Task<string> CreateBackupAsync(CancellationToken cancellationToken = default) =>
+        (await CreateBackupCoreAsync(automatic: false, cancellationToken))!;
+
+    internal Task<string?> CreateAutomaticBackupAsync() => CreateBackupCoreAsync(automatic: true, CancellationToken.None);
+
+    private async Task<string?> CreateBackupCoreAsync(bool automatic, CancellationToken cancellationToken)
     {
         await _importLock.WaitAsync(cancellationToken);
         var snapshot = Path.Combine(appDataDirectory, $"b-{Guid.NewGuid():N}.sqlite3");
         try
         {
-            if (!HasDatabase) throw new InvalidOperationException("Es ist keine lokale Datenbank eingerichtet.");
-            await Task.Run(() =>
+            if (!HasDatabase)
             {
+                if (automatic) return null;
+                throw new InvalidOperationException("Es ist keine lokale Datenbank eingerichtet.");
+            }
+            return await Task.Run(() =>
+            {
+                if (automatic && ReadStatus(DatabasePath, cancellationToken).IsDemo) return null;
                 CopyDatabase(DatabasePath, snapshot, SqliteOpenMode.ReadWriteCreate);
                 using var backup = OpenDatabase(snapshot, SqliteOpenMode.ReadWrite);
                 using var transaction = backup.BeginTransaction();
                 SetMetadata(backup, transaction, BackupFormatKey, BackupFormatVersion);
                 transaction.Commit();
+                return snapshot;
             }, cancellationToken);
-            return snapshot;
         }
         catch
         {

@@ -25,6 +25,7 @@
                         <BoxView HeightRequest="1" Color="{StaticResource Border}" Margin="0,6" />
                         <Label Text="Redner und Vorträge" Style="{StaticResource SectionTitle}" />
                         <Button ImageSource="ui_add.png" ContentLayout="Left,6" Text="Redner hinzufügen" Clicked="OnAddRosterSpeaker" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
+                        <Button ImageSource="ui_import.png" ContentLayout="Left,6" Text="Rednerliste importieren" Clicked="OnImportRosterClicked" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
                         <VerticalStackLayout x:Name="RosterSpeakerList" Spacing="8" />
                         <BoxView HeightRequest="1" Color="{StaticResource Border}" Margin="0,6" />
                         <Label Text="Letzte Aktivitäten der Versammlung" Style="{StaticResource SectionTitle}" />

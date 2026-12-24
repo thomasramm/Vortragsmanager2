@@ -32,6 +32,8 @@
         <VerticalStackLayout Padding="18,22" Spacing="16" MaximumWidthRequest="1040">
             <ActivityIndicator IsRunning="{Binding IsImporting}" IsVisible="{Binding IsImporting}" Color="{StaticResource Accent}" />
             <Label Text="{Binding StatusMessage}" Style="{StaticResource BodyText}" IsVisible="{Binding HasStatus}" />
+            <Button x:Name="RestoreBackupButton" Text="Lokale Sicherung wiederherstellen" ImageSource="ui_history.png"
+                    ContentLayout="Left,6" Clicked="OnOpenBackupHistoryClicked" Style="{StaticResource SecondaryButton}" IsVisible="False" />
 
             <VerticalStackLayout x:Name="Onboarding" Spacing="14" IsVisible="False">
                 <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="22,24">

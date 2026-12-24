@@ -104,7 +104,7 @@ public partial class MainPage
         else
         {
             foreach (var entry in week.OwnEntries)
-                body.Children.Add(BuildScheduleEntry(entry, booking => ReminderMailPage.ShowAsync(this,
+                body.Children.Add(BuildScheduleEntry(entry, booking => MailDraftPage.ShowReminderAsync(this,
                     () => _planning.CreateReminderMailAsync(booking), text => _planning.MarkReminderSentAsync(booking, text))));
         }
         if (week.HasExternalPlan)
@@ -114,7 +114,7 @@ public partial class MainPage
             away.FontAttributes = FontAttributes.Bold;
             body.Children.Add(away);
             foreach (var entry in week.ExternalEntries)
-                body.Children.Add(BuildScheduleEntry(entry, booking => ReminderMailPage.ShowAsync(this,
+                body.Children.Add(BuildScheduleEntry(entry, booking => MailDraftPage.ShowReminderAsync(this,
                     () => _externalBooking.CreateReminderMailAsync(booking), text => _externalBooking.LogReminderAsync(booking, text))));
         }
 

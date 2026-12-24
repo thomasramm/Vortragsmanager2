@@ -10,6 +10,9 @@ public partial class AuswaertigeRednerPage : ContentPage
     private ExternalBookingDraft? _draft;
     private IReadOnlyList<MeetingDateOption> _monthDates = [];
     private IReadOnlyList<ExternalBookingMonth> _calendarMonths = [];
+    private IReadOnlyList<ExternalBookingCalendarEntry> _visibleBookings = [];
+    private IReadOnlySet<int>? _selectedSpeakerIds;
+    private bool _includePastBookings = true;
     private int _year = DateTime.Today.Year;
     private double _availableWidth = 320;
     private bool _isLoadingCalendar;
@@ -46,7 +49,7 @@ public partial class AuswaertigeRednerPage : ContentPage
 
     private async void OnPreviousYearClicked(object? sender, EventArgs e)
     {
-        if (_year <= 1900) return;
+        if (_isLoadingCalendar || _year <= 1900) return;
         _year--;
         YearLabel.Text = _year.ToString(CultureInfo.InvariantCulture);
         await LoadCalendarAsync();
@@ -54,7 +57,7 @@ public partial class AuswaertigeRednerPage : ContentPage
 
     private async void OnNextYearClicked(object? sender, EventArgs e)
     {
-        if (_year >= 2100) return;
+        if (_isLoadingCalendar || _year >= 2100) return;
         _year++;
         YearLabel.Text = _year.ToString(CultureInfo.InvariantCulture);
         await LoadCalendarAsync();
@@ -68,6 +71,34 @@ public partial class AuswaertigeRednerPage : ContentPage
 
     private void OnCalendarClicked(object? sender, EventArgs e) => ShowCalendar();
 
+    private async void OnBookingFilterClicked(object? sender, EventArgs e)
+    {
+        if (_isLoadingCalendar || Navigation.ModalStack.Count > 0) return;
+        var speakers = _calendarMonths.SelectMany(month => month.Days).SelectMany(day => day.Bookings)
+            .DistinctBy(booking => booking.SpeakerId).OrderBy(booking => booking.SpeakerName, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+        await Navigation.PushModalAsync(new AwayBookingFiltersPage(speakers, _selectedSpeakerIds, _includePastBookings,
+            (selected, includePast) =>
+            {
+                _selectedSpeakerIds = selected;
+                _includePastBookings = includePast;
+                BuildMonthCards();
+            }));
+    }
+
+    private async void OnSendListClicked(object? sender, EventArgs e)
+    {
+        if (_isLoadingCalendar || _visibleBookings.Count == 0) return;
+        var bookings = _visibleBookings;
+        SendListButton.IsEnabled = false;
+        try
+        {
+            await MailDraftPage.ShowAsync(this, "Liste der Vortragseinladungen",
+                () => _service.CreateListMailAsync(bookings), text => _service.LogListMailAsync(bookings, text));
+        }
+        finally { SendListButton.IsEnabled = _visibleBookings.Count > 0; }
+    }
+
     private void ShowCalendar()
     {
         RequestPanel.IsVisible = false;
@@ -78,6 +109,7 @@ public partial class AuswaertigeRednerPage : ContentPage
     {
         if (_isLoadingCalendar) return;
         _isLoadingCalendar = true;
+        BookingFilterButton.IsEnabled = SendListButton.IsEnabled = false;
         CalendarStatusLabel.IsVisible = false;
         try
         {
@@ -103,11 +135,24 @@ public partial class AuswaertigeRednerPage : ContentPage
     {
         if (CalendarMonthsLayout is null) return;
         CalendarMonthsLayout.Children.Clear();
+        var today = DateTime.Today;
+        var visibleMonths = _calendarMonths.Select(month => month with
+        {
+            Days = month.Days.Where(day => _includePastBookings || day.Date >= today)
+                .Select(day => day with
+                {
+                    Bookings = day.Bookings.Where(booking => _selectedSpeakerIds?.Contains(booking.SpeakerId) ?? true).ToArray()
+                }).Where(day => day.Bookings.Count > 0).ToArray()
+        }).ToArray();
+        _visibleBookings = visibleMonths.SelectMany(month => month.Days).SelectMany(day => day.Bookings).ToArray();
+        BookingFilterButton.IsEnabled = _calendarMonths.Count > 0;
+        BookingFilterButton.Text = _selectedSpeakerIds is not null || !_includePastBookings ? "Filter aktiv" : "Filter";
+        SendListButton.IsEnabled = _visibleBookings.Count > 0;
         if (_calendarMonths.Count == 0) return;
         var columns = Math.Clamp((int)(_availableWidth / 255), 1, 4);
         const double spacing = 8;
         var cardWidth = Math.Max(220, (_availableWidth - columns * spacing) / columns);
-        foreach (var month in _calendarMonths)
+        foreach (var month in visibleMonths)
         {
             var rows = new VerticalStackLayout { Spacing = 5 };
             rows.Children.Add(new Label { Text = month.Name, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#263746"), Margin = new Thickness(2, 0, 0, 4) });
@@ -378,7 +423,7 @@ public partial class AuswaertigeRednerPage : ContentPage
     }
 
     private Task SendReminderAsync(ExternalBookingCalendarEntry booking) =>
-        ReminderMailPage.ShowAsync(this, () => _service.CreateReminderMailAsync(booking),
+        MailDraftPage.ShowReminderAsync(this, () => _service.CreateReminderMailAsync(booking),
             text => _service.LogReminderAsync(booking, text));
 
     private static async Task CopyMailAsync(string? text)

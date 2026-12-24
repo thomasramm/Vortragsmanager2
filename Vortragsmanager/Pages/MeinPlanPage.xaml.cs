@@ -484,7 +484,7 @@ public partial class MeinPlanPage : ContentPage
     {
         if (entry.SpeakerId is null || entry.TalkId is null || entry.CongregationId is null) return Task.CompletedTask;
         var assignment = new PlanAssignment(entry.WeekKey, entry.SpeakerId.Value, entry.TalkId.Value, entry.CongregationId.Value);
-        return ReminderMailPage.ShowAsync(this, () => _planning.CreateReminderMailAsync(assignment),
+        return MailDraftPage.ShowReminderAsync(this, () => _planning.CreateReminderMailAsync(assignment),
             text => _planning.MarkReminderSentAsync(assignment, text), () => LoadYearPlanAsync());
     }
 

@@ -2,11 +2,11 @@ using Microsoft.Data.Sqlite;
 
 namespace Vortragsmanager.Maui.Pages;
 
-internal sealed class ReminderMailPage : ContentPage
+internal sealed class MailDraftPage : ContentPage
 {
-    private ReminderMailPage(string mail, Func<string, Task> recordReminder, Func<Task>? refresh)
+    private MailDraftPage(string title, string mail, Func<string, Task> recordMail, Func<Task>? refresh)
     {
-        Title = "Erinnerungsmail";
+        Title = title;
         var resources = Application.Current!.Resources;
         BackgroundColor = (Color)resources["PageBackground"];
         var editor = new Editor { Text = mail, AutoSize = EditorAutoSizeOption.TextChanges, MinimumHeightRequest = 280 };
@@ -20,11 +20,11 @@ internal sealed class ReminderMailPage : ContentPage
             {
                 var text = editor.Text ?? "";
                 await Clipboard.Default.SetTextAsync(text);
-                await recordReminder(text);
+                await recordMail(text);
             }
             catch (Exception exception) when (exception is IOException or SqliteException or InvalidOperationException)
             {
-                await DisplayAlertAsync("Erinnerung nicht gespeichert", exception.Message, "OK");
+                await DisplayAlertAsync("Mailtext nicht protokolliert", exception.Message, "OK");
                 copy.IsEnabled = cancel.IsEnabled = true;
                 return;
             }
@@ -39,22 +39,25 @@ internal sealed class ReminderMailPage : ContentPage
             {
                 Padding = 16,
                 Spacing = 10,
-                Children = { new Label { Text = "Erinnerungsmail bearbeiten", Style = (Style)resources["SectionTitle"] }, editor, copy, cancel }
+                Children = { new Label { Text = title, Style = (Style)resources["SectionTitle"] }, editor, copy, cancel }
             }
         };
     }
 
-    internal static async Task ShowAsync(Page owner, Func<Task<string>> createMail, Func<string, Task> recordReminder, Func<Task>? refresh = null)
+    internal static Task ShowReminderAsync(Page owner, Func<Task<string>> createMail, Func<string, Task> recordMail, Func<Task>? refresh = null) =>
+        ShowAsync(owner, "Erinnerungsmail", createMail, recordMail, refresh);
+
+    internal static async Task ShowAsync(Page owner, string title, Func<Task<string>> createMail, Func<string, Task> recordMail, Func<Task>? refresh = null)
     {
         try
         {
             var mail = await createMail();
             if (owner.Navigation.ModalStack.Count == 0)
-                await owner.Navigation.PushModalAsync(new ReminderMailPage(mail, recordReminder, refresh));
+                await owner.Navigation.PushModalAsync(new MailDraftPage(title, mail, recordMail, refresh));
         }
         catch (Exception exception) when (exception is IOException or SqliteException or InvalidOperationException)
         {
-            await owner.DisplayAlertAsync("Erinnerungsmail nicht verfügbar", exception.Message, "OK");
+            await owner.DisplayAlertAsync("Mailentwurf nicht verfügbar", exception.Message, "OK");
         }
     }
 }

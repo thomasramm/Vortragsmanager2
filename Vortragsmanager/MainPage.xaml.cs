@@ -14,6 +14,7 @@ public partial class MainPage : ContentPage
     private readonly AppSettings _settings;
     private readonly MeetingDutyService _duties;
     private readonly Pages.SynchronisierenPage _synchronization;
+    private readonly AutomaticBackups _backups;
     private string _statusMessage = "";
     private bool _isBusy;
     private bool _databaseError;
@@ -21,7 +22,7 @@ public partial class MainPage : ContentPage
 
     internal MainPage(LegacyDatabaseImporter database, DashboardService dashboard, PlanningService planning, ExternalBookingService externalBooking,
         SpeakerRequestService speakerRequests, LanSyncService sync, AppSettings settings, MeetingDutyService duties, ManagementService management,
-        Pages.SynchronisierenPage synchronization)
+        Pages.SynchronisierenPage synchronization, AutomaticBackups backups)
     {
         InitializeComponent();
         _database = database;
@@ -33,6 +34,7 @@ public partial class MainPage : ContentPage
         _settings = settings;
         _duties = duties;
         _synchronization = synchronization;
+        _backups = backups;
         _management = management;
         Shell.SetNavBarIsVisible(this, database.HasDatabase);
         Shell.SetTabBarIsVisible(this, database.HasDatabase);
@@ -61,8 +63,16 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         await RefreshStatusAsync();
-        if (HasDatabase && !_databaseError && !IsImporting) await ShowReleaseNotesAsync();
+        RestoreBackupButton.IsVisible = (!HasDatabase || _databaseError) && _backups.HasEntries;
+        if (HasDatabase && !_databaseError && !IsImporting)
+        {
+            await _backups.CreateIfDueAsync();
+            await ShowReleaseNotesAsync();
+        }
     }
+
+    private async void OnOpenBackupHistoryClicked(object? sender, EventArgs e) =>
+        await Navigation.PushModalAsync(new Pages.BackupHistoryPage(_backups, _settings));
 
     private async Task ShowReleaseNotesAsync()
     {
@@ -168,7 +178,7 @@ public partial class MainPage : ContentPage
     {
         if (DatabaseFiles.LastExportUtc is not { } last)
         {
-            BackupSummaryDate.Text = "Noch keine Sicherung auf diesem Gerät protokolliert.";
+            BackupSummaryDate.Text = "Noch kein manueller Datenbankexport auf diesem Gerät.";
             return;
         }
 
