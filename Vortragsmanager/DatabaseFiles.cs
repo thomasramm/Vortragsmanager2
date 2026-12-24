@@ -50,7 +50,8 @@ internal static class DatabaseFiles
         FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
         {
             [DevicePlatform.WinUI] = new[] { ".sqlite3", ".sqlite", ".db" },
-            [DevicePlatform.Android] = new[] { "*/*" }
+            [DevicePlatform.Android] = new[] { "*/*" },
+            [DevicePlatform.iOS] = new[] { "public.data" }
         })
     });
 
@@ -80,6 +81,8 @@ internal static class DatabaseFiles
             ?? throw new IOException("Die ausgewählte Datei konnte nicht zum Schreiben geöffnet werden.");
         await WriteSnapshotAsync(snapshotPath, destination);
         return true;
+#elif IOS
+        return await IosDatabaseExport.SaveAsync(snapshotPath, suggestedName);
 #else
         throw new PlatformNotSupportedException("Der Datei-Export ist auf dieser Plattform nicht verfügbar.");
 #endif

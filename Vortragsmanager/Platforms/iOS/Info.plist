@@ -4,6 +4,8 @@
 <dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Vortragsmanager DeLuxe 2 benötigt Zugriff auf dein lokales Netzwerk, damit du deine Planung mit einem anderen Gerät im WLAN abgleichen kannst.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>
