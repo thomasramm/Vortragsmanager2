@@ -15,3 +15,7 @@ permalink: /
 - [Verwaltung]({{ '/verwaltung/' | relative_url }}) – Versammlungen, Redner, Vorträge und Abwesenheiten pflegen.
 - [Listen und Aushang]({{ '/listen/' | relative_url }}) – Jahresplan, Kontaktlisten und Aushang exportieren.
 - [Sicherung und Geräteabgleich]({{ '/sicherung-und-abgleich/' | relative_url }}) – eine Sicherung erstellen oder die Planung auf ein weiteres Gerät übernehmen.
+
+## Anhang
+
+- [Datenbankdesign]({{ '/anhang/datenbankdesign/' | relative_url }})

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="626" viewBox="0 0 880 626" role="img" aria-labelledby="title description">
+  <title id="title">Historie und Synchronisation</title>
+  <desc id="description">Eine gespeicherte Planungsänderung gehört zu einer Aktivität. Für den Geräteabgleich werden Änderungen, Konflikte und der Empfangsstand erfasst.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L7 3.5L0 7Z" fill="#425d76"/>
+    </marker>
+  </defs>
+  <style>
+    .section { font: 600 15px "Segoe UI", sans-serif; fill: #46596f; }
+    .table { font: 700 16px "Segoe UI", sans-serif; fill: #17324d; }
+    .field { font: 15px "Segoe UI", sans-serif; fill: #233d56; }
+  </style>
+  <rect x=".5" y=".5" width="879" height="625" rx="11" fill="#f3f6fa" stroke="#d7e2ee"/>
+  <text class="section" x="24" y="29">Aktivitäten und Geräte</text>
+  <text class="section" x="481" y="29">Historie und Abgleich</text>
+  <path d="M352 87 C400 87 428 118 476 118" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 87 C400 87 428 118 476 118" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 209 C400 209 428 155 476 155" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 209 C400 209 428 155 476 155" fill="none" stroke="#79549c" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 324 C400 324 428 274 476 274" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 324 C400 324 428 274 476 274" fill="none" stroke="#237865" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 356 C400 356 428 392 476 392" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 356 C400 356 428 392 476 392" fill="none" stroke="#237865" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 503 C400 503 428 428 476 428" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 503 C400 503 428 428 476 428" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 534 C400 534 428 536 476 536" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 534 C400 534 428 536 476 536" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <g transform="translate(24 54)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Activity</text>
+    <text class="field" x="12" y="53">Id · Datum · Type</text>
+  </g>
+  <g transform="translate(24 175)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">PlanningHistoryScope</text>
+    <text class="field" x="12" y="53">Scope · ActionId</text>
+  </g>
+  <g transform="translate(24 304)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">AppDevice</text>
+    <text class="field" x="12" y="53">DeviceId · DisplayName</text>
+  </g>
+  <g transform="translate(24 479)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">SyncEntityIdentity</text>
+    <text class="field" x="12" y="53">EntityType · EntityKey · EntityId</text>
+  </g>
+  <g transform="translate(481 96)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">PlanningHistory</text>
+    <text class="field" x="12" y="53">ActionId · ActivityId · RevertedBy</text>
+    <text class="field" x="12" y="72">Payload mit gespeichertem Planungsstand</text>
+  </g>
+  <g transform="translate(481 239)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">SyncPeerCursor</text>
+    <text class="field" x="12" y="53">PeerDeviceId · OriginDeviceId</text>
+    <text class="field" x="12" y="72">LastReceivedSequence</text>
+  </g>
+  <g transform="translate(481 366)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">SyncChange</text>
+    <text class="field" x="12" y="53">OriginDeviceId · OriginSequence</text>
+    <text class="field" x="12" y="72">EntityType · EntityId · PayloadJson</text>
+  </g>
+  <g transform="translate(481 493)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">SyncConflict</text>
+    <text class="field" x="12" y="53">EntityType · EntityId · DetectedUtc</text>
+    <text class="field" x="12" y="72">LocalPayloadJson · RemotePayloadJson</text>
+  </g>
+</svg>

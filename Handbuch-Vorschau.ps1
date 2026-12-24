@@ -23,6 +23,8 @@ function Convert-HandbookMarkdown([string]$text) {
     $text = [Net.WebUtility]::HtmlEncode($text)
     $text = $text.Replace('&lt;br&gt;', '<br>')
     $text = $text -replace '\*\*(.+?)\*\*', '<strong>$1</strong>'
+    $text = $text -replace '!\[([^\]]*)\]\(([^)]+)\)', '<img src="$2" alt="$1">'
+    $text = $text -replace '\x60([^\x60]+)\x60', '<code>$1</code>'
     $text = $text -replace '\[([^\]]+)\]\(([^)]+)\)', '<a href="$2">$1</a>'
     $blocks = foreach ($block in $text.Trim() -split '(?:\r?\n\s*){2,}') {
         if ($block -match '^## (.+)$') {
@@ -74,6 +76,16 @@ function Get-Navigation([string]$currentUrl) {
     return "$html</ul></div></nav>"
 }
 
+function Resolve-HandbookLinks([string]$text) {
+    return [regex]::Replace($text, "\{\{ '(/[^']*?)' \| relative_url \}\}", {
+        param($match)
+        $url = $match.Groups[1].Value
+        if ($url.StartsWith('/assets/')) { return $url.TrimStart('/') }
+        if (!$pages.ContainsKey($url)) { throw "Unbekannter Handbuchlink: $url" }
+        return $pages[$url].File
+    })
+}
+
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 Copy-Item "$docs/assets" $output -Recurse -Force
 foreach ($page in $pages.Values) {
@@ -84,14 +96,8 @@ foreach ($page in $pages.Values) {
     }
     $html = $html.Replace('{% if page.description %}', '').Replace('{% endif %}', '')
     $html = $html.Replace('{{ page.description | escape }}', [Net.WebUtility]::HtmlEncode($page.description))
-    $html = $html.Replace('{{ content }}', (Convert-HandbookMarkdown $page.Body))
-    $html = [regex]::Replace($html, "\{\{ (?:'|&#39;)(/[^']*?)(?:'|&#39;) \| relative_url \}\}", {
-        param($match)
-        $url = $match.Groups[1].Value
-        if ($url.StartsWith('/assets/')) { return $url.TrimStart('/') }
-        if (!$pages.ContainsKey($url)) { throw "Unbekannter Handbuchlink: $url" }
-        return $pages[$url].File
-    })
+    $html = (Resolve-HandbookLinks $html).Replace('{{ content }}',
+        (Convert-HandbookMarkdown (Resolve-HandbookLinks $page.Body)))
     Set-Content -LiteralPath (Join-Path $output $page.File) -Value $html -Encoding utf8
 }
 

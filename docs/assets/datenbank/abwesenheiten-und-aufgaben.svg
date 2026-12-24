@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="385" viewBox="0 0 880 385" role="img" aria-labelledby="title description">
+  <title id="title">Abwesenheiten, Vorsitz und Leser</title>
+  <desc id="description">Abwesenheiten und Absagen sind einem Redner zugeordnet. Vorsitz und Leser werden aus Aufgaben in den Wochenkalender übernommen.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L7 3.5L0 7Z" fill="#425d76"/>
+    </marker>
+  </defs>
+  <style>
+    .section { font: 600 15px "Segoe UI", sans-serif; fill: #46596f; }
+    .table { font: 700 16px "Segoe UI", sans-serif; fill: #17324d; }
+    .field { font: 15px "Segoe UI", sans-serif; fill: #233d56; }
+  </style>
+  <rect x=".5" y=".5" width="879" height="384" rx="11" fill="#f3f6fa" stroke="#d7e2ee"/>
+  <text class="section" x="24" y="29">Personen</text>
+  <text class="section" x="481" y="29">Abwesenheiten und Wochenplanung</text>
+  <path d="M352 107 C400 107 428 89 476 89" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 107 C400 107 428 89 476 89" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 133 C400 133 428 199 476 199" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 133 C400 133 428 199 476 199" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 292 C400 292 428 311 476 311" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 292 C400 292 428 311 476 311" fill="none" stroke="#79549c" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M52 157 V252" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M52 157 V252" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <g transform="translate(24 83)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Speaker</text>
+    <text class="field" x="12" y="53">Id · Name</text>
+  </g>
+  <g transform="translate(24 257)">
+    <rect width="326" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Aufgaben</text>
+    <text class="field" x="12" y="53">Id · PersonName · SpeakerId (optional)</text>
+    <text class="field" x="12" y="72">IsVorsitz · IsLeser · Rating</text>
+  </g>
+  <g transform="translate(481 51)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Abwesenheiten</text>
+    <text class="field" x="12" y="53">PersonId → Speaker.Id</text>
+    <text class="field" x="12" y="72">Datum</text>
+  </g>
+  <g transform="translate(481 162)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Cancelation</text>
+    <text class="field" x="12" y="53">IdSpeaker → Speaker.Id</text>
+    <text class="field" x="12" y="72">Datum · IdLastStatus</text>
+  </g>
+  <g transform="translate(481 273)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Aufgaben_Kalender</text>
+    <text class="field" x="12" y="53">VorsitzId und LeserId → Aufgaben.Id</text>
+    <text class="field" x="12" y="72">Datum</text>
+  </g>
+</svg>

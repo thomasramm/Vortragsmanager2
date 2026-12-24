@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="486" viewBox="0 0 880 486" role="img" aria-labelledby="title description">
+  <title id="title">Redneranfragen</title>
+  <desc id="description">Eine Anfrage verweist auf eine Versammlung. Anfragbare Wochen, Redner und Themen bilden konkrete Optionen.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L7 3.5L0 7Z" fill="#425d76"/>
+    </marker>
+  </defs>
+  <style>
+    .section { font: 600 15px "Segoe UI", sans-serif; fill: #46596f; }
+    .table { font: 700 16px "Segoe UI", sans-serif; fill: #17324d; }
+    .field { font: 15px "Segoe UI", sans-serif; fill: #233d56; }
+  </style>
+  <rect x=".5" y=".5" width="879" height="485" rx="11" fill="#f3f6fa" stroke="#d7e2ee"/>
+  <text class="section" x="24" y="29">Anfrage und Stammdaten</text>
+  <text class="section" x="481" y="29">Termine und Vorschläge</text>
+  <path d="M352 167 C400 167 428 105 476 105" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 167 C400 167 428 105 476 105" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 186 C400 186 428 219 476 219" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 186 C400 186 428 219 476 219" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 206 C400 206 428 367 476 367" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 206 C400 206 428 367 476 367" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 285 C400 285 428 244 476 244" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 285 C400 285 428 244 476 244" fill="none" stroke="#79549c" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 314 C400 314 428 393 476 393" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 314 C400 314 428 393 476 393" fill="none" stroke="#79549c" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 397 C400 397 428 265 476 265" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 397 C400 397 428 265 476 265" fill="none" stroke="#237865" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M352 425 C400 425 428 415 476 415" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M352 425 C400 425 428 415 476 415" fill="none" stroke="#237865" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M52 126 V144" fill="none" stroke="#f3f6fa" stroke-width="5"/>
+  <path d="M52 126 V144" fill="none" stroke="#286391" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <g transform="translate(24 52)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Conregation</text>
+    <text class="field" x="12" y="53">Id · Name</text>
+  </g>
+  <g transform="translate(24 149)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Inquiry</text>
+    <text class="field" x="12" y="53">Id · IdConregation · Status</text>
+  </g>
+  <g transform="translate(24 265)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Speaker</text>
+    <text class="field" x="12" y="53">Id · Name</text>
+  </g>
+  <g transform="translate(24 372)">
+    <rect width="326" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H319Q325 1 325 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Talks</text>
+    <text class="field" x="12" y="53">Nummer · Thema</text>
+  </g>
+  <g transform="translate(481 75)">
+    <rect width="375" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Inquiry_Dates</text>
+    <text class="field" x="12" y="53">IdInquiry · Datum</text>
+  </g>
+  <g transform="translate(481 202)">
+    <rect width="375" height="72" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">Inquiry_SpeakerTalk</text>
+    <text class="field" x="12" y="53">IdInquiry · IdSpeaker · IdTalk</text>
+  </g>
+  <g transform="translate(481 349)">
+    <rect width="375" height="84" rx="7" fill="#fff" stroke="#b8c8d8"/>
+    <path d="M1 7Q1 1 7 1H368Q374 1 374 7V32H1Z" fill="#e6eef7"/>
+    <text class="table" x="12" y="23">InquiryOption</text>
+    <text class="field" x="12" y="53">IdInquiry · IdSpeaker · IdTalk · Datum</text>
+    <text class="field" x="12" y="72">Eine Zeile pro konkretem Vorschlag</text>
+  </g>
+</svg>
