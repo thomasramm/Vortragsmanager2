@@ -1,20 +1,16 @@
-# Vortragsmanager DeLuxe 1.3
+# Vortragsmanager DeLuxe 2.0
 
-Als Vortragskoordinator sehe ich die größte Herausforderung darin, darauf zu achten, dass Redner nicht in zu kurzen Abständen eingeladen werden, am schlimmsten noch mit dem gleichen Vortrag wie beim letzten mal.
-Da andere Programme meine Wünsche nicht so recht erfüllen konnten, 
-habe ich (in erster Linie für mich selbst) angefangen dieses Programm zu schreiben. 
+Vortragsmanager DeLuxe hilft Vortragskoordinatoren, öffentliche Vorträge für ihre Versammlung zu planen. Version 2.0 ist der Nachfolger der bisherigen Anwendung. Sie ist für Windows, Android und iOS ausgelegt. 
 
-## Entwicklungsstand
+## Funktionen
 
-![Startseite](docs/images/Hauptseite.png)
-![Startseite](docs/images/HauptseiteHell.png)
+- **Mein Plan** zeigt den Jahreskalender mit Vorträgen, offenen Anfragen, Sonderereignissen und freien Terminen.
+- **Redner suchen und anfragen** schlägt passende Redner und Themen für ausgewählte Termine vor. Die Suche berücksichtigt unter anderem die Verfügbarkeit und bisherige Einladungen. Aus der Auswahl entsteht ein bearbeitbarer Mailentwurf.
+- **Auswärts** zeigt verfügbare eigene Redner und verwaltet deren Auswärtstermine, Zusagen und Absagen.
+- **Verwaltung** bündelt Versammlungen, Redner, Vortragszuordnungen, Abwesenheiten, Mailvorlagen und die Aktivitätshistorie. Unterstützte Planungsänderungen lassen sich nach einer Vorschau rückgängig machen.
+- **Vorsitz und Leser** lässt sich bei Bedarf einschalten und unterstützt manuelle Einteilungen sowie Vorschläge.
+- **Listen ausgeben** bietet unter anderem den Jahresplan als PDF oder Excel-Datei, einen Aushang sowie Kontakt- und Rednerlisten.
 
-Das Programm ist bei mir persönlich für meine Vortragsplanung seit 2019 im Einsatz. Inzwischen sind alle Funktionen die ich benötige im Programm eingebunden.
-Aufgrund unterschiedlicher Arbeitsweisen und Anforderungen an so einem Programm kann es natürlich sein das eine Funktion die dir wichtig wäre nicht vorhanden ist.
-Auch ich selber merke manchmal das eine bestimmte Funktion oder auch nur die Anzeige bestimmter Informationen an bestimmten Stellen hilfreich sind und baue es dann ein.
-Für Verbesserungsvorschläge bin ich immer dankbar, es sind schon einige in das Programm eingeflossen, an die ich selber nicht gedacht habe, die ich jetzt aber nicht mehr missen möchte.
-Bedenke bitte nur, das ich das Programm in meiner Freizeit pflege, Erweiterungen und Änderungswünsche können deshalb manchmal auch etwas länger dauern.
-Die neuesten Funktionen und Fehlerbehebungen kannst du im [Changelog](Changelog.md) nachverfolgen.
 
 ## Installation
 
@@ -28,19 +24,32 @@ Den Microsoft Store öffnen und nach Vortragsmanager suchen, oder folgenden Link
 ## Handbuch
 
 Ein Ausfühliches Handbuch, in dem alle Funktionen erklärt werden findst du hier:
-zum [Handbuch](https://thomasramm.github.io/Vortragsmanager/)
+zum [Handbuch](https://thomasramm.github.io/Vortragsmanager2/)
 
-[![Handbuch Vortragsmanager](https://img.shields.io/badge/Handbuch-Vortragsmanager-blue?style=for-the-badge)](https://thomasramm.github.io/Vortragsmanager/)
+[![Handbuch Vortragsmanager](https://img.shields.io/badge/Handbuch-Vortragsmanager-blue?style=for-the-badge)](https://thomasramm.github.io/Vortragsmanager2/)
 
-## Copyright & Lizenz
 
-Das Copyright liegt bei mir.   
-Das Programm darf zwecks Vortragsplannung benutzt werden.  
-Der Quellcode darf nicht zum Zwecke eines alternativven Programm's mit dem gleichen Zweck benutzt werden.  
-Ich übernehme keinerlei Verantwortung für Probleme oder Schäden die durch die Benutzung des Programms entstehen.
+## Erste Schritte
 
-## Kontakt
+Beim ersten Start stehen vier Möglichkeiten zur Auswahl.
 
-Bei Fragen wendet euch bitte per Mail an: vortragsmanager@thomas-ramm.de.  
-Bitte seht von Telefonanrufen ab und habt Verständnis dafür das die Beantwortung von Mails auch mal ein paar Tage dauern kann,
-ich habe schließlich noch ein Leben jenseits der Programmierung.
+| Einstieg | Wann er passt |
+| --- | --- |
+| **Datenbank importieren** | Du hast bereits eine SQLite-Datenbank aus Vortragsmanager deLuxe für Windows oder eine Sicherung aus der MAUI-App. Die ausgewählte Datei wird geprüft und lokal übernommen. |
+| **Neue Planung anlegen** | Du beginnst mit einer leeren Planung. Gib den Namen deiner Versammlung sowie Tag und Uhrzeit der Zusammenkunft an. Der Vortragskatalog ist bereits enthalten. |
+| **Datenbank im WLAN empfangen** | Du nutzt die MAUI-App schon auf einem anderen Gerät und möchtest dessen Datenbank übernehmen. |
+| **Demo starten** | Du möchtest die App mit Beispielrednern, Einladungen, Ereignissen, Abwesenheiten und absichtlichen Planungskonflikten ausprobieren. Nach dem Test kannst du die Demo-Datenbank löschen und zur Startauswahl zurückkehren. |
+
+Für den Umstieg von der WPF-Version wird das Datenbankformat **34** benötigt. Bei einer älteren Datei öffne und speichere sie zuerst in der aktuellsten Version des alten Vortragsmanager. Den Pfad zur bisher verwendeten Datei findest du in der Titelleiste der alten App. Deine Originaldatei bleibt beim Import unverändert.
+
+## Sicherung und Geräteabgleich
+
+Jedes Gerät arbeitet mit einer eigenen lokalen SQLite-Datenbank. Unter **Verwaltung → Programmeinstellungen** kannst du eine Sicherungsdatei exportieren oder wieder importieren.
+
+Der optionale Geräteabgleich verbindet zwei geöffnete Apps direkt im selben privaten Netzwerk. Bei der Verbindung gibst du die IP-Adresse und den Verbindungscode des anderen Geräts ein. Nach der ersten Datenübernahme tauschen die Geräte Änderungen am gemeinsamen Datenbestand aus. Widersprüchliche Änderungen zeigt die App zur Klärung an.
+
+## Kontakt und Lizenz
+
+Fragen und Verbesserungsvorschläge sind per E-Mail willkommen. [vortragsmanager@thomas-ramm.de](mailto:vortragsmanager@thomas-ramm.de)
+
+Die Lizenzdatei liegt im Repository. [LICENSE](LICENSE)

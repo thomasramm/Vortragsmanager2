@@ -1,0 +1,22 @@
+- title: Einstieg
+  pages:
+    - title: Übersicht
+      url: /
+    - title: Ersteinrichtung
+      url: /ersteinrichtung/
+- title: Planung
+  pages:
+    - title: Mein Plan
+      url: /mein-plan/
+    - title: Auswärts
+      url: /auswaerts/
+    - title: Vorsitz und Leser
+      url: /vorsitz-und-leser/
+    - title: Listen und Aushang
+      url: /listen/
+- title: Verwaltung
+  pages:
+    - title: Versammlungen und Redner
+      url: /verwaltung/
+    - title: Sicherung und Geräteabgleich
+      url: /sicherung-und-abgleich/

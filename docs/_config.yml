@@ -1,0 +1,12 @@
+title: Vortragsmanager deLuxe
+version: "2.0"
+lang: de
+url: https://thomasramm.github.io
+baseurl: /Vortragsmanager2
+markdown: kramdown
+defaults:
+  - scope:
+      path: ""
+      type: pages
+    values:
+      layout: handbuch

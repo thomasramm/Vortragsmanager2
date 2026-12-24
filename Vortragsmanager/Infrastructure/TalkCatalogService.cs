@@ -24,7 +24,7 @@ internal sealed record CatalogCheck(bool Updated, string Version)
 
 internal sealed class TalkCatalogService(LegacyDatabaseImporter database, AppSettings settings)
 {
-    private const string Source = "https://raw.githubusercontent.com/thomasramm/Vortragsmanager/refs/heads/master/vortraege.md";
+    private const string Source = "https://raw.githubusercontent.com/thomasramm/Vortragsmanager2/refs/heads/main/vortraege.md";
     private const string VersionKey = "TalkCatalogVersion";
     private const string HashKey = "TalkCatalogHash";
     private const string CheckedKey = "TalkCatalogCheckedUtc";

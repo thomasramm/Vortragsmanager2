@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{ site.lang | default: 'de' | escape }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} · {{ site.title | escape }} {{ site.version | escape }}</title>
+  {% if page.description %}<meta name="description" content="{{ page.description | escape }}">{% endif %}
+  <link rel="stylesheet" href="{{ '/assets/css/handbuch.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="{{ '/' | relative_url }}">{{ site.title | escape }} <span>{{ site.version | escape }}</span></a>
+      <span class="masthead-label">Handbuch</span>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Inhaltsverzeichnis">
+      <div class="sidebar-desktop">
+        <p class="sidebar-title">Inhaltsverzeichnis</p>
+        {% include navigation.html %}
+      </div>
+      <details class="sidebar-mobile">
+        <summary>Inhaltsverzeichnis</summary>
+        {% include navigation.html %}
+      </details>
+    </aside>
+    <main id="inhalt" tabindex="-1">
+      <article class="article">
+        <header class="article-header">
+          <h1>{{ page.title | escape }}</h1>
+          {% if page.description %}<p>{{ page.description | escape }}</p>{% endif %}
+        </header>
+        {{ content }}
+      </article>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<nav class="chapter-nav" aria-label="Handbuchkapitel">
+  {% for group in site.data.navigation %}
+  <div class="chapter-group">
+    <p class="chapter-group-title">{{ group.title | escape }}</p>
+    <ul>
+      {% for entry in group.pages %}
+      <li><a href="{{ entry.url | relative_url }}"{% if page.url == entry.url %} aria-current="page"{% endif %}>{{ entry.title | escape }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</nav>
