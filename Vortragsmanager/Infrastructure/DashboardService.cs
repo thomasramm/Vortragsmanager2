@@ -53,40 +53,55 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
             using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
                 { DataSource = status.DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
             connection.Open();
-            var ownCongregationId = ReadParameter(connection, "MeineVersammlung", -1);
-            var meetingDay = ReadParameter(connection, "Wochentag", 0);
+            using var transaction = connection.BeginTransaction(deferred: true);
+            var ownCongregationId = ReadParameter(connection, "MeineVersammlung", -1, transaction);
+            var meetingDay = ReadParameter(connection, "Wochentag", 0, transaction);
             var beginning = month.HasValue ? new DateTime(year, month.Value, 1) : new DateTime(year, 1, 1);
             var count = 56 - (beginning.DayOfYear - 1) / 7;
-            var weeks = Enumerable.Range(0, count).Select(offset => GetWeekKey(beginning.AddDays(7 * offset))).Distinct()
+            var dates = Enumerable.Range(0, count).Select(offset => GetWeekKey(beginning.AddDays(7 * offset))).Distinct()
                 .Select(week => (WeekKey: week, Date: GetMeetingDate(week, meetingDay)))
                 .Where(item => item.Date.Year == year && item.Date.Month >= (month ?? 1))
-                .OrderBy(item => item.Date)
-                .Select(item =>
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var entries = ReadCalendarEntries(connection, item.WeekKey, ownCongregationId, item.Date);
-                    return new PlanCalendarWeek(item.WeekKey, item.Date, entries, entries.Count == 0);
-                }).ToArray();
+                .ToDictionary(item => item.WeekKey, item => item.Date);
+            var entries = ReadCalendarEntries(connection, transaction, dates, ownCongregationId, cancellationToken);
+            var weeks = dates.OrderBy(item => item.Value).Select(item =>
+                new PlanCalendarWeek(item.Key, item.Value, entries[item.Key], entries[item.Key].Count == 0)).ToArray();
             return (true, (IReadOnlyList<PlanCalendarWeek>)weeks);
         }, cancellationToken);
     }
 
-    private static IReadOnlyList<PlanCalendarEntry> ReadCalendarEntries(SqliteConnection connection, int weekKey, int ownCongregationId, DateTime meetingDate)
+    private static Dictionary<int, List<PlanCalendarEntry>> ReadCalendarEntries(SqliteConnection connection,
+        SqliteTransaction transaction, IReadOnlyDictionary<int, DateTime> dates, int ownCongregationId, CancellationToken token)
     {
-        var entries = new List<PlanCalendarEntry>();
-        using (var command = connection.CreateCommand())
+        var weeks = dates.Keys.ToDictionary(week => week, _ => new List<PlanCalendarEntry>());
+        if (weeks.Count == 0) return weeks;
+        var firstWeek = dates.Keys.Min();
+        var lastWeek = dates.Keys.Max();
+
+        SqliteCommand ReadRange(string sql)
         {
-            command.CommandText = $"""
-                SELECT i.Status,i.IdAltester,i.IdVortrag,i.IdConregation,COALESCE(i.ErinnerungsmailGesendet,0),
-                       COALESCE(s.Name,'Redner unbekannt'),COALESCE(c.Name,'Versammlung unbekannt'),i.Kommentar,COALESCE(t.Thema,''),s.IdConregation,COALESCE({TalkCatalogService.ExpirySql},'')
-                FROM Invitation i LEFT JOIN Speaker s ON s.Id=i.IdAltester
-                LEFT JOIN Conregation c ON c.Id=i.IdConregation LEFT JOIN Talks t ON t.Nummer=i.IdVortrag
-                WHERE i.Datum=$week ORDER BY i.Status,s.Name;
-                """;
-            command.Parameters.AddWithValue("$week", weekKey);
+            token.ThrowIfCancellationRequested();
+            var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = sql;
+            command.Parameters.AddWithValue("$firstWeek", firstWeek);
+            command.Parameters.AddWithValue("$lastWeek", lastWeek);
+            return command;
+        }
+
+        using (var command = ReadRange($"""
+            SELECT i.Status,i.IdAltester,i.IdVortrag,i.IdConregation,COALESCE(i.ErinnerungsmailGesendet,0),
+                   COALESCE(s.Name,'Redner unbekannt'),COALESCE(c.Name,'Versammlung unbekannt'),i.Kommentar,COALESCE(t.Thema,''),s.IdConregation,COALESCE({TalkCatalogService.ExpirySql},''),i.Datum
+            FROM Invitation i LEFT JOIN Speaker s ON s.Id=i.IdAltester
+            LEFT JOIN Conregation c ON c.Id=i.IdConregation LEFT JOIN Talks t ON t.Nummer=i.IdVortrag
+            WHERE i.Datum BETWEEN $firstWeek AND $lastWeek ORDER BY i.Datum,i.Status,s.Name,i.rowid;
+            """))
+        {
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
+                token.ThrowIfCancellationRequested();
+                if (reader.GetValue(11) is not long value || !weeks.TryGetValue((int)value, out var entries)) continue;
+                var weekKey = (int)value;
                 var status = reader.IsDBNull(0) ? 0 : reader.GetInt32(0);
                 var speakerId = reader.IsDBNull(1) ? (int?)null : reader.GetInt32(1);
                 var talkId = reader.IsDBNull(2) ? (int?)null : reader.GetInt32(2);
@@ -97,16 +112,21 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
                 var talk = talkId is null ? "" : $" · Vortrag {talkId}{(talkTitle.Length == 0 ? "" : $" · {talkTitle}")}";
                 var label = status == 0 ? $"Anfrage · {congregation}" : $"{speaker}{talk}";
                 var isOwnCongregation = ownCongregationId >= 0 && !reader.IsDBNull(9) && reader.GetInt32(9) == ownCongregationId;
-                entries.Add(new PlanCalendarEntry(weekKey, status == 0 ? PlanCalendarEntryKind.Request : PlanCalendarEntryKind.Booking, label, speakerId, talkId, congregationId, reader.GetInt32(4) != 0, IsOwnCongregation: isOwnCongregation, SpeakerName: speaker, Warning: status == 1 ? TalkCatalogService.Warning(reader.GetString(10), meetingDate) : null));
+                entries.Add(new PlanCalendarEntry(weekKey, status == 0 ? PlanCalendarEntryKind.Request : PlanCalendarEntryKind.Booking, label, speakerId, talkId, congregationId, reader.GetInt32(4) != 0, IsOwnCongregation: isOwnCongregation, SpeakerName: speaker, Warning: status == 1 ? TalkCatalogService.Warning(reader.GetString(10), dates[weekKey]) : null));
             }
         }
-        using (var command = connection.CreateCommand())
+        using (var command = ReadRange($"""
+            SELECT e.Typ,e.Name,e.Thema,e.VORTRAGENDER,e.IdVortrag,COALESCE(t.Thema,''),COALESCE({TalkCatalogService.ExpirySql},''),e.Datum
+            FROM Events e LEFT JOIN Talks t ON t.Nummer=e.IdVortrag
+            WHERE e.Datum BETWEEN $firstWeek AND $lastWeek ORDER BY e.Datum,e.Typ,e.Name,e.rowid;
+            """))
         {
-            command.CommandText = $"SELECT e.Typ,e.Name,e.Thema,e.VORTRAGENDER,e.IdVortrag,COALESCE(t.Thema,''),COALESCE({TalkCatalogService.ExpirySql},'') FROM Events e LEFT JOIN Talks t ON t.Nummer=e.IdVortrag WHERE e.Datum=$week ORDER BY e.Typ,e.Name;";
-            command.Parameters.AddWithValue("$week", weekKey);
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
+                token.ThrowIfCancellationRequested();
+                if (reader.GetValue(7) is not long value || !weeks.TryGetValue((int)value, out var entries)) continue;
+                var weekKey = (int)value;
                 var type = reader.IsDBNull(0) ? 0 : reader.GetInt32(0);
                 var name = ReadText(reader, 1) ?? "Ereignis";
                 var topic = ReadText(reader, 2) ?? "";
@@ -114,18 +134,21 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
                 var talkId = reader.IsDBNull(4) ? (int?)null : reader.GetInt32(4);
                 var talkTitle = ReadText(reader, 5) ?? "";
                 var details = string.Join(" · ", new[] { topic, speaker, talkId is null ? "" : $"Vortrag {talkId}{(talkTitle.Length == 0 ? "" : $" · {talkTitle}")}" }.Where(value => !string.IsNullOrWhiteSpace(value)));
-                entries.Add(new PlanCalendarEntry(weekKey, PlanCalendarEntryKind.Event, details.Length == 0 ? name : $"{name} · {details}", null, talkId, null, false, type, name, topic, speaker, Warning: TalkCatalogService.Warning(reader.GetString(6), meetingDate)));
+                entries.Add(new PlanCalendarEntry(weekKey, PlanCalendarEntryKind.Event, details.Length == 0 ? name : $"{name} · {details}", null, talkId, null, false, type, name, topic, speaker, Warning: TalkCatalogService.Warning(reader.GetString(6), dates[weekKey])));
             }
         }
-        if (entries.All(entry => entry.Kind == PlanCalendarEntryKind.Request))
+        if (weeks.Values.Any(entries => entries.Count == 0))
         {
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT 1 FROM OpenInquiryOptions WHERE Datum=$week LIMIT 1;";
-            command.Parameters.AddWithValue("$week", weekKey);
-            if (command.ExecuteScalar() is not null && entries.Count == 0)
-                entries.Add(new(weekKey, PlanCalendarEntryKind.Request, "Anfrage offen", null, null, null, false));
+            using var command = ReadRange("SELECT DISTINCT Datum FROM OpenInquiryOptions WHERE Datum BETWEEN $firstWeek AND $lastWeek;");
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                token.ThrowIfCancellationRequested();
+                if (reader.GetValue(0) is long value && weeks.TryGetValue((int)value, out var entries) && entries.Count == 0)
+                    entries.Add(new((int)value, PlanCalendarEntryKind.Request, "Anfrage offen", null, null, null, false));
+            }
         }
-        return entries;
+        return weeks;
     }
 
     public async Task<IReadOnlyDictionary<int, string>> GetYearAbsencesAsync(int year)
@@ -383,9 +406,10 @@ public sealed partial class DashboardService(LegacyDatabaseImporter database)
         return entries;
     }
 
-    private static int ReadParameter(SqliteConnection connection, string name, int defaultValue)
+    private static int ReadParameter(SqliteConnection connection, string name, int defaultValue, SqliteTransaction? transaction = null)
     {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "SELECT Wert FROM Parameter WHERE Name = $name LIMIT 1;";
         command.Parameters.AddWithValue("$name", name);
         var value = command.ExecuteScalar() as string;

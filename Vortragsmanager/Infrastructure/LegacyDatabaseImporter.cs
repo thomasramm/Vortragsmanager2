@@ -298,8 +298,7 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
                 );
                 """);
 
-            Execute(database, transaction, InquiryOptions.Schema + PlanningHistory.Schema);
-            SetMetadata(database, transaction, "LocalSchemaVersion", "2");
+            UpgradePlanningSchema(database, transaction);
             SetMetadata(database, transaction, "DeviceId", deviceId);
             SetMetadata(database, transaction, "LegacyFormatVersion", formatVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (sourceFileName is not null) SetMetadata(database, transaction, "ImportedUtc", importedUtc.ToString("O"));
@@ -392,6 +391,7 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
         register.Parameters.AddWithValue("$format", format);
         register.Parameters.AddWithValue("$file", Path.GetFileName(fileName));
         register.ExecuteNonQuery();
+        UpgradePlanningSchema(database, transaction);
         transaction.Commit();
         return new(format, id, now, path);
     }
@@ -409,10 +409,11 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
         cancellationToken.ThrowIfCancellationRequested();
         using var database = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
         database.Open();
-        using (var migration = database.CreateCommand())
+        if (ReadMetadata(database, PlanningIndexVersionKey) != PlanningIndexVersion)
         {
-            migration.CommandText = "CREATE TABLE IF NOT EXISTS SyncInquiryMap (EntityId TEXT PRIMARY KEY NOT NULL, InquiryId INTEGER NOT NULL UNIQUE); UPDATE AppMetadata SET Value='2' WHERE [Key]='LocalSchemaVersion'; INSERT INTO Talks(Nummer,Thema,Gultig) SELECT -1,'Unbekannt',1 WHERE NOT EXISTS(SELECT 1 FROM Talks WHERE Nummer=-1);" + InquiryOptions.Schema + PlanningHistory.Schema;
-            migration.ExecuteNonQuery();
+            using var transaction = database.BeginTransaction();
+            UpgradePlanningSchema(database, transaction);
+            transaction.Commit();
         }
         var formatVersion = ReadLegacyFormatVersion(database);
         var deviceId = ReadMetadata(database, "DeviceId");
