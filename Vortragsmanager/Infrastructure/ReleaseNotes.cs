@@ -4,7 +4,7 @@ namespace Vortragsmanager.Maui.Infrastructure;
 
 internal static class ReleaseNotes
 {
-    private const string Source = "https://raw.githubusercontent.com/thomasramm/Vortragsmanager/refs/heads/master/Changelog.md";
+    private const string Source = "https://raw.githubusercontent.com/thomasramm/Vortragsmanager2/refs/heads/main/Changelog.md";
     private const string SeenVersionKey = "LastSeenAppRelease";
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 1024 * 1024 };
     private static readonly Regex Heading = new(@"^#{1,6}\s+Version\s+(\d+(?:\.\d+){1,3})(?=\s|#|$).*", RegexOptions.Multiline | RegexOptions.IgnoreCase);
