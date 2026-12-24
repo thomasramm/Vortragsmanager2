@@ -21,6 +21,7 @@ function Convert-HandbookMarkdown([string]$text) {
 
     # Windows PowerShell 5.1: Markdown elements used in docs.
     $text = [Net.WebUtility]::HtmlEncode($text)
+    $text = $text.Replace('&lt;br&gt;', '<br>')
     $text = $text -replace '\*\*(.+?)\*\*', '<strong>$1</strong>'
     $text = $text -replace '\[([^\]]+)\]\(([^)]+)\)', '<a href="$2">$1</a>'
     $blocks = foreach ($block in $text.Trim() -split '(?:\r?\n\s*){2,}') {

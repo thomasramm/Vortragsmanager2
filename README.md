@@ -17,7 +17,7 @@ Vortragsmanager DeLuxe hilft Vortragskoordinatoren, öffentliche Vorträge für 
 Du kannst das Programm über den Microsoft Store herunterladen.
 Den Microsoft Store öffnen und nach Vortragsmanager suchen, oder folgenden Link benutzen:
 
-<a href="//www.microsoft.com/store/apps/9P4DT3VQLP3H?cid=storebadge&ocid=badge">
+<a href="//www.microsoft.com/store/apps/9P4KDZMNR8DF?cid=storebadge&ocid=badge">
 <img src="https://developer.microsoft.com/store/badges/images/German_get-it-from-MS.png" style="width: 284px; height: 104px;"/>
 </a>
 
@@ -35,7 +35,7 @@ Beim ersten Start stehen vier Möglichkeiten zur Auswahl.
 
 | Einstieg | Wann er passt |
 | --- | --- |
-| **Datenbank importieren** | Du hast bereits eine SQLite-Datenbank aus Vortragsmanager deLuxe für Windows oder eine Sicherung aus der MAUI-App. Die ausgewählte Datei wird geprüft und lokal übernommen. |
+| **Datenbank importieren** | Du hast bereits eine SQLite-Datenbank aus Vortragsmanager DeLuxe für Windows oder eine Sicherung aus der MAUI-App. Die ausgewählte Datei wird geprüft und lokal übernommen. |
 | **Neue Planung anlegen** | Du beginnst mit einer leeren Planung. Gib den Namen deiner Versammlung sowie Tag und Uhrzeit der Zusammenkunft an. Der Vortragskatalog ist bereits enthalten. |
 | **Datenbank im WLAN empfangen** | Du nutzt die MAUI-App schon auf einem anderen Gerät und möchtest dessen Datenbank übernehmen. |
 | **Demo starten** | Du möchtest die App mit Beispielrednern, Einladungen, Ereignissen, Abwesenheiten und absichtlichen Planungskonflikten ausprobieren. Nach dem Test kannst du die Demo-Datenbank löschen und zur Startauswahl zurückkehren. |
