@@ -23,7 +23,7 @@ Nach Schritt 1 kannst du die Apple-Builds unabhängig von den Schritten 2 bis 5 
    ```
 
 3. In Codemagic unter **Applications → Vortragsmanager2 → Environment variables** die Variable `CERTIFICATE_PRIVATE_KEY` mit dem vollständigen PEM-Inhalt einschließlich Kopf- und Fußzeile als **Secure** in der Gruppe `apple_signing` speichern. Den Schlüssel sicher sichern, die Zwischenablage leeren und den Schlüssel nie ins Repository übernehmen.
-4. Unter **Start new build** den aktualisierten Branch und zuerst **Vortragsmanager iOS TestFlight** wählen. Nach dem ersten Lauf **Vortragsmanager macOS TestFlight** separat starten. Codemagic ruft Signaturdateien ab und erstellt fehlende Zertifikate und Profile, sofern der API-Schlüssel die Berechtigung besitzt. Die Buildnummer kommt aus `PROJECT_BUILD_NUMBER`. Der Mac-Workflow setzt `TargetFrameworks` beim Build auf `net10.0-maccatalyst`.
+4. F�r beide Plattformen unter **Start new build** den aktualisierten Branch und **Vortragsmanager Apple TestFlight** (`apple-testflight`) w�hlen. Der Workflow installiert das .NET SDK einmal, richtet beide MAUI-Workloads und den Schl�sselbund ein und erstellt nacheinander die iOS-IPA und das macOS-PKG mit derselben Buildnummer (`PROJECT_BUILD_NUMBER`). Nach erfolgreicher Erstellung beider Pakete beginnt der Upload. F�r einzelne Plattformen stehen weiterhin `ios-testflight` und `macos-testflight` zur Verf�gung.
 5. In **App Store Connect → Vortragsmanager DeLuxe 2 → TestFlight** die Verarbeitung abwarten, gegebenenfalls Exportfragen beantworten und den jeweiligen Build einer internen Testgruppe zuweisen. Bei aktivierter automatischer Verteilung der Gruppe die Zuweisung prüfen.
 
 ## 1. Version vorbereiten und auf GitHub bereitstellen
@@ -106,7 +106,7 @@ Copy-Item $apk.FullName (Join-Path $ziel "Vortragsmanager-$version-Android.apk")
 
 Ein Build reicht für beide Installationswege. Codemagic lädt die signierte IPA automatisch zu App Store Connect hoch. Sideloadly signiert dieselbe Datei bei der Installation erneut.
 
-1. Liegt für den gewünschten Commit bereits ein erfolgreicher **Vortragsmanager iOS TestFlight**-Build vor, öffne ihn direkt. Andernfalls starte den Workflow `ios-testflight` auf `main` wie im Abschnitt TestFlight beschrieben.
+1. Liegt für den gewünschten Commit bereits ein erfolgreicher Build mit `apple-testflight` oder `ios-testflight` vor, öffne ihn direkt. Andernfalls starte den Workflow `ios-testflight` auf `main` wie im Abschnitt TestFlight beschrieben.
 2. Prüfe die Commit-ID und lade unter **Artifacts** die Datei **Vortragsmanager.ipa** herunter.
 3. Kopiere die Datei in den Versionsordner aus Schritt 1.
 

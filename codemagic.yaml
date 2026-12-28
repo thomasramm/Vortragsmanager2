@@ -1,8 +1,8 @@
 workflows:
-  ios-testflight:
-    name: Vortragsmanager iOS TestFlight
+  apple-testflight:
+    name: Vortragsmanager Apple TestFlight
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 120
     integrations: &apple_integration
       app_store_connect: Vortragsmanager-Apple
     environment:
@@ -10,7 +10,7 @@ workflows:
         - apple_signing
       xcode: '27.3'
       vars:
-        APPLE_TARGET: ios
+        APPLE_TARGET: both
     scripts: &testflight_scripts
       - name: Install .NET SDK and MAUI workload
         script: |
@@ -21,17 +21,20 @@ workflows:
           trap 'rm -f "$install_script"' EXIT
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$install_script"
           bash "$install_script" --version 10.0.405 --install-dir "$sdk_dir" --architecture arm64
-          "$sdk_dir/dotnet" workload install "maui-$APPLE_TARGET" --version 10.0.405.2
+          workloads=("maui-$APPLE_TARGET")
+          if [[ "$APPLE_TARGET" == both ]]; then
+            workloads=(maui-ios maui-maccatalyst)
+          fi
+          "$sdk_dir/dotnet" workload install "${workloads[@]}" --version 10.0.405.2
       - name: Sign and package TestFlight build
         script: |
           set -euo pipefail
           bundle=de.thomasramm.vortragsmanager
           keychain initialize
-          if [[ "$APPLE_TARGET" == ios ]]; then
+          if [[ "$APPLE_TARGET" != maccatalyst ]]; then
             app-store-connect fetch-signing-files "$bundle" --type IOS_APP_STORE --create
-            args=(-r ios-arm64 -p:BuildIpa=true)
-            extension=ipa
-          else
+          fi
+          if [[ "$APPLE_TARGET" != ios ]]; then
             app-store-connect fetch-signing-files "$bundle" --platform MAC_OS --type MAC_APP_STORE --create
             # A successful CLI exit alone does not guarantee a saved installer identity.
             has_installer() {
@@ -47,10 +50,6 @@ workflows:
               app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
             fi
             has_installer || { echo "No MAC_INSTALLER_DISTRIBUTION .p12 saved. Check certificate creation and API permissions."; exit 1; }
-            args=(-p:CreatePackage=true -p:EnablePackageSigning=true -p:CodesignEntitlements=Platforms/MacCatalyst/Entitlements.plist)
-            extension=pkg
-          fi
-          if [[ "$APPLE_TARGET" == maccatalyst ]]; then
             # MAUI signs the installer with productbuild, outside the CLI's default allowlist.
             keychain add-certificates --allow-app codesign productsign productbuild
           else
@@ -58,35 +57,74 @@ workflows:
           fi
           identities=$(keychain list-certificates)
           signing=$(jq -er 'first(.[] | .common_name | select(test("^(Apple Distribution|iPhone Distribution|3rd Party Mac Developer Application):")))' <<< "$identities")
-          if [[ "$APPLE_TARGET" == maccatalyst ]]; then
-            installer=$(jq -er 'first(.[] | .common_name | select(test("^(3rd Party Mac Developer Installer|Mac Installer Distribution):")))' <<< "$identities") ||
-              { echo "Mac installer certificate missing from keychain after import."; exit 1; }
-            args+=("-p:PackageSigningKey=$installer")
+
+          publish_target() {
+            local target="$1" profile_ext extension installer profile plist app_id uuid tfm
+            local -a args
+            echo "Building $target for TestFlight"
+            if [[ "$target" == ios ]]; then
+              args=(-r ios-arm64 -p:BuildIpa=true)
+              extension=ipa
+              profile_ext=mobileprovision
+            else
+              args=(-p:CreatePackage=true -p:EnablePackageSigning=true -p:CodesignEntitlements=Platforms/MacCatalyst/Entitlements.plist)
+              extension=pkg
+              profile_ext=provisionprofile
+            fi
+            if [[ "$target" == maccatalyst ]]; then
+              installer=$(jq -er 'first(.[] | .common_name | select(test("^(3rd Party Mac Developer Installer|Mac Installer Distribution):")))' <<< "$identities") ||
+                { echo "Mac installer certificate missing from keychain after import."; exit 1; }
+              args+=("-p:PackageSigningKey=$installer")
+            fi
+            uuid=""
+            for profile in "$HOME/Library/MobileDevice/Provisioning Profiles/"*provision* "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*provision*; do
+              [[ -f "$profile" && "$profile" == *."$profile_ext" ]] || continue
+              plist=$(security cms -D -i "$profile")
+              app_id=$(plutil -extract Entitlements.application-identifier raw - <<< "$plist" 2>/dev/null ||
+                /usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' /dev/stdin <<< "$plist" || true)
+              [[ "$app_id" == *."$bundle" ]] || continue
+              uuid=$(plutil -extract UUID raw - <<< "$plist")
+              break
+            done
+            [[ -n "$uuid" ]] || { echo "Missing store profile for $bundle"; exit 1; }
+            tfm="net10.0-$target"
+            "$CM_BUILD_DIR/.dotnet/dotnet" publish Vortragsmanager/Vortragsmanager.csproj \
+              -c Release -f "$tfm" -p:TargetFrameworks="$tfm" -o "$CM_BUILD_DIR/artifacts" \
+              -p:ApplicationVersion="$PROJECT_BUILD_NUMBER" -p:EnableCodeSigning=true \
+              -p:CodesignKey="$signing" -p:CodesignProvision="$uuid" "${args[@]}"
+            test -s artifacts/*."$extension" || return 1
+          }
+
+          if [[ "$APPLE_TARGET" == both ]]; then
+            publish_target ios
+            publish_target maccatalyst
+          else
+            publish_target "$APPLE_TARGET"
           fi
-          uuid=""
-          for profile in "$HOME/Library/MobileDevice/Provisioning Profiles/"*provision* "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*provision*; do
-            [[ -f "$profile" ]] || continue
-            plist=$(security cms -D -i "$profile")
-            app_id=$(plutil -extract Entitlements.application-identifier raw - <<< "$plist" 2>/dev/null ||
-              /usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' /dev/stdin <<< "$plist" || true)
-            [[ "$app_id" == *."$bundle" ]] || continue
-            uuid=$(plutil -extract UUID raw - <<< "$plist")
-            break
-          done
-          [[ -n "$uuid" ]] || { echo "Missing store profile for $bundle"; exit 1; }
-          tfm="net10.0-$APPLE_TARGET"
-          "$CM_BUILD_DIR/.dotnet/dotnet" publish Vortragsmanager/Vortragsmanager.csproj \
-            -c Release -f "$tfm" -p:TargetFrameworks="$tfm" -o "$CM_BUILD_DIR/artifacts" \
-            -p:ApplicationVersion="$PROJECT_BUILD_NUMBER" -p:EnableCodeSigning=true \
-            -p:CodesignKey="$signing" -p:CodesignProvision="$uuid" "${args[@]}"
-          test -s artifacts/*."$extension"
     artifacts:
       - artifacts/*.ipa
+      - artifacts/*.pkg
     publishing: &testflight_upload
       app_store_connect:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
+  ios-testflight:
+    name: Vortragsmanager iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations: *apple_integration
+    environment:
+      groups:
+        - apple_signing
+      xcode: '27.3'
+      vars:
+        APPLE_TARGET: ios
+    scripts: *testflight_scripts
+    artifacts:
+      - artifacts/*.ipa
+    publishing: *testflight_upload
 
   macos-testflight:
     name: Vortragsmanager macOS TestFlight
