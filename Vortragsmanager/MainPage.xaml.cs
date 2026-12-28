@@ -58,6 +58,8 @@ public partial class MainPage : ContentPage
     public bool HasStatus => !string.IsNullOrWhiteSpace(StatusMessage);
 
     private bool _checkingReleaseNotes;
+    private Task<NewsItem?>? _startupNews;
+    private bool _newsShown;
 
     protected override async void OnAppearing()
     {
@@ -67,7 +69,15 @@ public partial class MainPage : ContentPage
         if (HasDatabase && !_databaseError && !IsImporting)
         {
             await _backups.CreateIfDueAsync();
+            _startupNews ??= News.LoadAsync();
             await ShowReleaseNotesAsync();
+            var news = await _startupNews;
+            if (news is not null && !_newsShown && !_checkingReleaseNotes && !IsImporting &&
+                Shell.Current?.CurrentPage == this && Navigation.ModalStack.Count == 0)
+            {
+                _newsShown = true;
+                await Navigation.PushModalAsync(new Pages.NewsPage(news));
+            }
         }
     }
 

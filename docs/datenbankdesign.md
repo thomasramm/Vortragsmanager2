@@ -47,5 +47,5 @@ Beim Geräteabgleich halten `SyncChange` die Änderungen und `SyncPeerCursor` de
 ## Weitere Tabellen
 
 - `Parameter` speichert Planungsparameter wie die eigene Versammlung und den Zusammenkunftstag.
-- `AppMetadata` enthält unter anderem die Kennung des Datenbestands und Angaben zum lokalen Schema.
+- `AppMetadata` enthält unter anderem die Kennungen des Datenbestands und des Geräts. Die Datenbankversion steht in der Tabelle `Parameter` unter dem Namen `Version`.
 - `ImportHistory` protokolliert Datenbankimporte und Wiederherstellungen. `Templates` enthält die Mailvorlagen.

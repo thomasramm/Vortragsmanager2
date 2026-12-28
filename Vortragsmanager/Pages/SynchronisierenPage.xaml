@@ -61,7 +61,8 @@
                         </Grid>
                         <Label Text="Nach drei Ziffern geht es automatisch weiter. Für kürzere Zahlen tippe ins nächste Feld." Style="{StaticResource MetaLabel}" />
                         <Label Text="Verbindungscode des anderen Geräts" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
-                        <Entry x:Name="RemoteCodeEntry" IsPassword="True" TextChanged="OnRemoteCodeChanged" />
+                        <Entry x:Name="RemoteCodeEntry" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                               TextChanged="OnRemoteCodeChanged" />
                         <Button ImageSource="ui_sync_light.png" ContentLayout="Left,6" x:Name="SyncButton" Text="Jetzt abgleichen" Clicked="OnSyncClicked" Style="{StaticResource PrimaryButton}" />
                     </VerticalStackLayout>
                 </Border>

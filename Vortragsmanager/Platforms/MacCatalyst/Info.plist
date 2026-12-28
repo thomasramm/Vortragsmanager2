@@ -17,10 +17,8 @@
 	</array>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
-	<key>UIRequiredDeviceCapabilities</key>
-	<array>
-		<string>arm64</string>
-	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Vortragsmanager DeLuxe 2 benötigt Zugriff auf dein lokales Netzwerk, damit du deine Planung mit einem anderen Gerät im WLAN abgleichen kannst.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

@@ -12,6 +12,8 @@ permalink: /ersteinrichtung/
 
 Für die Übernahme aus der bisherigen Windows-App wird das Format 34 benötigt. Bei älteren Dateien aktualisiere die Datenbank zuerst mit der bisherigen App. Der benutzte Pfad steht dort in der Titelleiste. Die Quelldatei bleibt beim Import unverändert.
 
+Beim Import stellt die App die Kopie auf Version 35 um. Für lokale Datenbanken und Sicherungen unterstützt Vortragsmanager 2 ausschließlich Version 35. Aktualisiere vor einer vollständigen Datenbankübertragung auch das empfangende Gerät, da ältere App-Versionen Sicherungen der Version 35 nicht erkennen.
+
 ## Neue Planung starten
 
 Gib den Namen deiner Versammlung, den Tag und die Uhrzeit der Zusammenkunft ein. Folge danach dem Hinweis in der Übersicht, um deinen ersten Redner mit seinen Vortragsthemen anzulegen.

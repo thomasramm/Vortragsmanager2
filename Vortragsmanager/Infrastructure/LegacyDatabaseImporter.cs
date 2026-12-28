@@ -8,6 +8,7 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
     // Die WPF-App speichert aktuell Format 34. Die letzte Änderung am
     // SQLite-Schema war Format 31; die folgenden Versionen änderten Inhalte.
     public const int CurrentLegacyFormatVersion = 34;
+    public const int CurrentDatabaseVersion = 35;
     private const string BackupFormatKey = "VortragsmanagerBackupFormat";
     private const string BackupFormatVersion = "1";
     private static readonly IReadOnlyDictionary<string, string[]> RequiredColumns = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -120,7 +121,7 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
             }
             return await Task.Run(() =>
             {
-                if (automatic && ReadStatus(DatabasePath, cancellationToken).IsDemo) return null;
+                if (ReadStatus(DatabasePath, cancellationToken).IsDemo && automatic) return null;
                 CopyDatabase(DatabasePath, snapshot, SqliteOpenMode.ReadWriteCreate);
                 using var backup = OpenDatabase(snapshot, SqliteOpenMode.ReadWrite);
                 using var transaction = backup.BeginTransaction();
@@ -195,16 +196,18 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
 
             if (!RequiredColumns["Parameter"].All(GetTableColumns(source, "Parameter").Contains))
                 throw new InvalidDataException("Die Datei enthält keine Vortragsmanager-Datenbank.");
-            formatVersion = ReadLegacyFormatVersion(source);
-            if (formatVersion != CurrentLegacyFormatVersion)
-                throw new InvalidDataException(formatVersion < CurrentLegacyFormatVersion && !isBackup
+            formatVersion = ReadDatabaseVersion(source);
+            if (isBackup && formatVersion != CurrentDatabaseVersion)
+                throw new InvalidDataException($"Die Sicherung hat Datenbankversion {formatVersion}. Erwartet wird Version {CurrentDatabaseVersion}.");
+            if (!isBackup && formatVersion != CurrentLegacyFormatVersion)
+                throw new InvalidDataException(formatVersion < CurrentLegacyFormatVersion
                     ? $"Diese Datenbank hat ein älteres Format ({formatVersion}). Öffne und speichere sie zuerst mit der aktuellen Ausgabe von Vortragsmanager DeLuxe (für Windows). Wähle die Datei danach erneut aus."
-                    : $"Diese Datei hat das Format {formatVersion}. Benötigt wird SQLite-Format {CurrentLegacyFormatVersion}.");
+                    : $"Für den Import aus der bisherigen Windows-App wird Format {CurrentLegacyFormatVersion} benötigt. Gefunden wurde {formatVersion}.");
             ValidateColumns(source, RequiredColumns);
             if (isBackup)
             {
                 ValidateColumns(source, RequiredBackupColumns);
-                if (ReadMetadata(source, "LocalSchemaVersion") != "2" || string.IsNullOrWhiteSpace(ReadMetadata(source, "DatasetId")))
+                if (string.IsNullOrWhiteSpace(ReadMetadata(source, "DatasetId")))
                     throw new InvalidDataException("Die Sicherungsdatei enthält keinen unterstützten Vortragsmanager-Datenstand.");
             }
             else
@@ -298,9 +301,8 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
                 );
                 """);
 
-            UpgradePlanningSchema(database, transaction);
+            InitializePlanningSchema(database, transaction);
             SetMetadata(database, transaction, "DeviceId", deviceId);
-            SetMetadata(database, transaction, "LegacyFormatVersion", formatVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (sourceFileName is not null) SetMetadata(database, transaction, "ImportedUtc", importedUtc.ToString("O"));
             SetMetadata(database, transaction, "NextSyncSequence", "1");
             SetMetadata(database, transaction, "DatasetId", datasetId);
@@ -336,17 +338,10 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
                 command.ExecuteNonQuery();
             }
 
-            using (var command = database.CreateCommand())
-            {
-                command.Transaction = transaction;
-                command.CommandText = "PRAGMA user_version = 1;";
-                command.ExecuteNonQuery();
-            }
-
             transaction.Commit();
         }
 
-        return new LegacyImportResult(formatVersion, deviceId, importedUtc, destinationPath);
+        return new LegacyImportResult(CurrentDatabaseVersion, deviceId, importedUtc, destinationPath);
     }
 
     private static LegacyImportResult PrepareRestoredBackup(string path, string deviceName, string fileName, int format, bool fromSync)
@@ -391,9 +386,8 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
         register.Parameters.AddWithValue("$format", format);
         register.Parameters.AddWithValue("$file", Path.GetFileName(fileName));
         register.ExecuteNonQuery();
-        UpgradePlanningSchema(database, transaction);
         transaction.Commit();
-        return new(format, id, now, path);
+        return new(CurrentDatabaseVersion, id, now, path);
     }
 
     private static void ValidateColumns(SqliteConnection source, IReadOnlyDictionary<string, string[]> expected)
@@ -407,25 +401,17 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
     private static LocalDatabaseStatus ReadStatus(string path, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var database = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
-        database.Open();
-        if (ReadMetadata(database, PlanningIndexVersionKey) != PlanningIndexVersion)
-        {
-            using var transaction = database.BeginTransaction();
-            UpgradePlanningSchema(database, transaction);
-            transaction.Commit();
-        }
-        var formatVersion = ReadLegacyFormatVersion(database);
+        using var database = OpenDatabase(path, SqliteOpenMode.ReadOnly);
+        var formatVersion = ReadDatabaseVersion(database);
+        if (formatVersion != CurrentDatabaseVersion)
+            throw new InvalidDataException($"Datenbankversion {formatVersion} wird von dieser App nicht unterstützt. Erwartet wird Version {CurrentDatabaseVersion}.");
         var deviceId = ReadMetadata(database, "DeviceId");
         var importedUtc = DateTimeOffset.TryParse(ReadMetadata(database, "ImportedUtc"), out var parsed) ? parsed : (DateTimeOffset?)null;
         return new LocalDatabaseStatus(true, formatVersion, deviceId, importedUtc, path)
-        {
-            IsDemo = ReadMetadata(database, DemoKey) == "1",
-            LocalSchemaVersion = ReadMetadata(database, "LocalSchemaVersion")
-        };
+        { IsDemo = ReadMetadata(database, DemoKey) == "1" };
     }
 
-    private static int ReadLegacyFormatVersion(SqliteConnection connection)
+    private static int ReadDatabaseVersion(SqliteConnection connection)
     {
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT [Wert] FROM [Parameter] WHERE [Name] = $name LIMIT 1;";
@@ -502,7 +488,6 @@ public sealed record LegacyImportResult(int FormatVersion, string DeviceId, Date
 
 public sealed record LocalDatabaseStatus(bool HasDatabase, int? FormatVersion, string? DeviceId, DateTimeOffset? ImportedUtc, string? DatabasePath)
 {
-    public string? LocalSchemaVersion { get; init; }
     public bool IsDemo { get; init; }
     public static LocalDatabaseStatus NotConfigured { get; } = new(false, null, null, null, null);
 }

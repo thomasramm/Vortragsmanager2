@@ -1,4 +1,91 @@
 workflows:
+  ios-testflight:
+    name: Vortragsmanager iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations: &apple_integration
+      app_store_connect: Vortragsmanager-Apple
+    environment:
+      groups:
+        - apple_signing
+      xcode: '26.6'
+      vars:
+        APPLE_TARGET: ios
+    scripts: &testflight_scripts
+      - name: Install .NET SDK and MAUI workload
+        script: |
+          set -euo pipefail
+          : "${CERTIFICATE_PRIVATE_KEY:?Configure the secure certificate key as described in deploy.md}"
+          sdk_dir="$CM_BUILD_DIR/.dotnet"
+          install_script="$(mktemp)"
+          trap 'rm -f "$install_script"' EXIT
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$install_script"
+          bash "$install_script" --version 10.0.401 --install-dir "$sdk_dir" --architecture arm64
+          "$sdk_dir/dotnet" workload install "maui-$APPLE_TARGET" --version 10.0.401
+      - name: Sign and package TestFlight build
+        script: |
+          set -euo pipefail
+          bundle=de.thomasramm.vortragsmanager
+          keychain initialize
+          if [[ "$APPLE_TARGET" == ios ]]; then
+            app-store-connect fetch-signing-files "$bundle" --type IOS_APP_STORE --create
+            args=(-r ios-arm64 -p:BuildIpa=true)
+            extension=ipa
+          else
+            app-store-connect fetch-signing-files "$bundle" --platform MAC_OS --type MAC_APP_STORE --create
+            app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save ||
+              app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
+            args=(-p:CreatePackage=true -p:EnablePackageSigning=true -p:CodesignEntitlements=Platforms/MacCatalyst/Entitlements.plist)
+            extension=pkg
+          fi
+          keychain add-certificates
+          identities=$(keychain list-certificates)
+          signing=$(jq -er 'first(.[] | .common_name | select(test("^(Apple Distribution|iPhone Distribution|3rd Party Mac Developer Application):")))' <<< "$identities")
+          if [[ "$APPLE_TARGET" == maccatalyst ]]; then
+            installer=$(jq -er 'first(.[] | .common_name | select(contains("Mac Developer Installer")))' <<< "$identities")
+            args+=("-p:PackageSigningKey=$installer")
+          fi
+          uuid=""
+          for profile in "$HOME/Library/MobileDevice/Provisioning Profiles/"*provision* "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*provision*; do
+            [[ -f "$profile" ]] || continue
+            plist=$(security cms -D -i "$profile")
+            app_id=$(plutil -extract Entitlements.application-identifier raw - <<< "$plist" 2>/dev/null ||
+              /usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' /dev/stdin <<< "$plist" || true)
+            [[ "$app_id" == *."$bundle" ]] || continue
+            uuid=$(plutil -extract UUID raw - <<< "$plist")
+            break
+          done
+          [[ -n "$uuid" ]] || { echo "Missing store profile for $bundle"; exit 1; }
+          tfm="net10.0-$APPLE_TARGET"
+          "$CM_BUILD_DIR/.dotnet/dotnet" publish Vortragsmanager/Vortragsmanager.csproj \
+            -c Release -f "$tfm" -p:TargetFrameworks="$tfm" -o "$CM_BUILD_DIR/artifacts" \
+            -p:ApplicationVersion="$PROJECT_BUILD_NUMBER" -p:EnableCodeSigning=true \
+            -p:CodesignKey="$signing" -p:CodesignProvision="$uuid" "${args[@]}"
+          test -s artifacts/*."$extension"
+    artifacts:
+      - artifacts/*.ipa
+    publishing: &testflight_upload
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
+  macos-testflight:
+    name: Vortragsmanager macOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations: *apple_integration
+    environment:
+      groups:
+        - apple_signing
+      xcode: '26.6'
+      vars:
+        APPLE_TARGET: maccatalyst
+    scripts: *testflight_scripts
+    artifacts:
+      - artifacts/*.pkg
+    publishing: *testflight_upload
+
   ios-simulator:
     name: Vortragsmanager iOS Simulator
     instance_type: mac_mini_m2

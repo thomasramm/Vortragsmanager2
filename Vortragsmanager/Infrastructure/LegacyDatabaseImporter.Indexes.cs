@@ -4,13 +4,8 @@ namespace Vortragsmanager.Maui.Infrastructure;
 
 public sealed partial class LegacyDatabaseImporter
 {
-    private const string PlanningIndexVersionKey = "PlanningIndexVersion";
-    private const string PlanningIndexVersion = "1";
-
-    private static void UpgradePlanningSchema(SqliteConnection database, SqliteTransaction transaction)
+    private static void InitializePlanningSchema(SqliteConnection database, SqliteTransaction transaction)
     {
-        if (ReadMetadata(database, PlanningIndexVersionKey, transaction) == PlanningIndexVersion) return;
-
         Execute(database, transaction, """
             CREATE TABLE IF NOT EXISTS SyncInquiryMap (EntityId TEXT PRIMARY KEY NOT NULL, InquiryId INTEGER NOT NULL UNIQUE);
             INSERT INTO Talks(Nummer,Thema,Gultig)
@@ -38,7 +33,9 @@ public sealed partial class LegacyDatabaseImporter
             CREATE INDEX IF NOT EXISTS IX_VM_Activity_Id ON Activity(Id);
             """);
 
-        SetMetadata(database, transaction, "LocalSchemaVersion", "2");
-        SetMetadata(database, transaction, PlanningIndexVersionKey, PlanningIndexVersion);
+        // Parameter.Version is the single database version. ImportHistory retains each source version.
+        Execute(database, transaction, """
+            UPDATE Parameter SET Wert=$version WHERE Name='Version';
+            """, ("$version", CurrentDatabaseVersion));
     }
 }

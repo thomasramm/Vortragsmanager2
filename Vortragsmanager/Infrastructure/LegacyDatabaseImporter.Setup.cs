@@ -28,11 +28,11 @@ public sealed partial class LegacyDatabaseImporter
                     Execute(connection, transaction, ReadBundledText("PlanningDatabaseSchema.sql"));
                     Execute(connection, transaction, """
                         INSERT INTO Parameter(Name,Wert) VALUES ('Version',$version),('MeineVersammlung','1'),('Wochentag',$day);
-                        """, ("$version", CurrentLegacyFormatVersion), ("$day", (int)meetingDay));
+                        """, ("$version", CurrentDatabaseVersion), ("$day", (int)meetingDay));
                     transaction.Commit();
                 }
 
-                InitializeLocalDatabase(staging, deviceName, null, CurrentLegacyFormatVersion, Guid.NewGuid().ToString("N"));
+                InitializeLocalDatabase(staging, deviceName, null, CurrentDatabaseVersion, Guid.NewGuid().ToString("N"));
                 using var database = OpenDatabase(staging, SqliteOpenMode.ReadWrite);
                 using var setup = database.BeginTransaction();
                 var today = DateTime.Today;

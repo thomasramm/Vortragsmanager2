@@ -99,7 +99,7 @@ public partial class VerwaltungPage : ContentPage
         {
             var status = await _database.GetStatusAsync();
             DatabaseVersionLabel.Text = status.HasDatabase
-                ? $"Datenbankversion {status.FormatVersion} · Lokales Schema {status.LocalSchemaVersion ?? "unbekannt"}"
+                ? $"Datenbankversion {status.FormatVersion}"
                 : "Keine lokale Datenbank eingerichtet";
         }
         catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or InvalidDataException)

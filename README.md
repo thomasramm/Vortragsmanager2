@@ -11,6 +11,13 @@ Vortragsmanager DeLuxe hilft Vortragskoordinatoren, öffentliche Vorträge für 
 - **Vorsitz und Leser** lässt sich bei Bedarf einschalten und unterstützt manuelle Einteilungen sowie Vorschläge.
 - **Listen ausgeben** bietet unter anderem den Jahresplan als PDF oder Excel-Datei, einen Aushang sowie Kontakt- und Rednerlisten.
 
+## Mindestanforderungen
+
+- **Windows** ab Windows 10, Version 1809 (Build 17763). Die Windows-Version enthält die **.NET 10 Runtime**. Du musst sie nicht separat installieren.
+- **Android** ab Android 5.0 (API-Level 21)
+- **iPhone und iPad** ab iOS 15 bzw. iPadOS 15
+
+Icu habe die App unter **Windows 11** und **Android 16** sowie auf einem **iPad Air 2 aus dem Jahr 2014 (iPadOS 15)** getestet.
 
 ## Installation
 
