@@ -19,7 +19,7 @@ public sealed partial class PlanExportService(DashboardService dashboard)
         planRows.AddRange(weeks.Select(week => new[] { week.MeetingDate, week.WeekLabel, week.OwnPlan, week.ExternalPlan }));
         var speakerRows = new List<string[]> { new[] { "Redner", "Telefon", "Mobil", "Vorträge", "Hinweis" } };
         speakerRows.AddRange(speakers.Select(speaker => new[] { speaker.Name, speaker.Phone, speaker.Mobile, speaker.Talks, speaker.PublicInfo }));
-        return WriteWorkbook($"Vortragsplan-{year}", new ExportSheet[] { new("Jahresplan", planRows, [28, 18, 52, 52]),
+        return WriteWorkbook($"Mein Plan-{year}", new ExportSheet[] { new("Jahresplan", planRows, [28, 18, 52, 52]),
             new("Rednerliste", speakerRows, [30, 20, 20, 35, 60]) });
     }
 

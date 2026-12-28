@@ -181,6 +181,15 @@ public partial class SynchronisierenPage : ContentPage
         UpdateListeningState();
     }
 
+    private void OnRemoteCodeChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (sender is Entry entry && e.NewTextValue is { } text)
+        {
+            var upper = text.ToUpperInvariant();
+            if (upper != text) entry.Text = upper;
+        }
+    }
+
     private async void OnSyncClicked(object? sender, EventArgs e)
     {
         SyncButton.IsEnabled = false;

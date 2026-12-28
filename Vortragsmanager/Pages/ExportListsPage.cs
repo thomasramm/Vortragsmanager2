@@ -53,7 +53,8 @@ internal sealed class ExportListsPage : ContentPage
 
         var withYear = ArrangeCards(
             ExportCard(planButton, "preview_mein_plan_pdf.png", "Mein Plan im gewählten Format ausgeben", ExportSelectedPlanAsync),
-            ListCard("Kontaktliste", "preview_kontakt.png", ExportKind.Contacts),
+            ListCard("Kontaktliste", "preview_kontakt.png", ExportKind.Contacts,
+                Text("Kontaktdaten externer Redner und Koordinatoren", "MetaLabel")),
             ListCard("Rednerdaten", "preview_redner.png", ExportKind.Speakers,
                 Text("Zusammenkunftszeiten für dieses Jahr und das Folgejahr", "MetaLabel")),
             ListCard("Datenexport", "preview_daten.png", ExportKind.Data,
@@ -70,7 +71,8 @@ internal sealed class ExportListsPage : ContentPage
         posterOptions.Add(_weeks, 0, 3);
         var other = ArrangeCards(
             ListCard("Aushang", "preview_aushang.png", ExportKind.Poster, posterOptions),
-            ListCard("Vorträge", "preview_vortraege.png", ExportKind.Talks));
+            ListCard("Vorträge", "preview_vortraege.png", ExportKind.Talks,
+                Text("Anzahl Ausarbeitungen je Vortrag", "MetaLabel")));
         Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children =
         {
             formats, yearHeader, withYear, Text("Weitere Ausgaben", "SectionTitle"), other

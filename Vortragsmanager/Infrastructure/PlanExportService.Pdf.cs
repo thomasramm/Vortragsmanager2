@@ -17,7 +17,7 @@ public sealed partial class PlanExportService
     {
         var weeks = await dashboard.GetYearPlanForPdfAsync(year, cancellationToken);
         if (weeks.Count == 0) throw new InvalidOperationException("Für dieses Jahr sind keine Planungsdaten vorhanden.");
-        var path = Path.Combine(FileSystem.CacheDirectory, $"Vortragsplan-{year}-{Guid.NewGuid():N}.pdf");
+        var path = Path.Combine(FileSystem.CacheDirectory, $"Mein Plan-{year}-{Guid.NewGuid():N}.pdf");
         await File.WriteAllBytesAsync(path, BuildPlanPdf(year, weeks, cancellationToken), cancellationToken);
         return path;
     }
