@@ -21,6 +21,12 @@ Icu habe die App unter **Windows 11** und **Android 16** sowie auf einem **iPad 
 
 ## Installation
 
+**iPhone und iPad**
+
+[Über TestFlight an der Beta von Vortragsmanager DeLuxe 2.0 teilnehmen](https://testflight.apple.com/join/XWGmX7Dp)
+
+**Windows**
+
 Du kannst das Programm über den Microsoft Store herunterladen.
 Den Microsoft Store öffnen und nach Vortragsmanager suchen, oder folgenden Link benutzen:
 

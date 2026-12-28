@@ -1,12 +1,12 @@
 # Vortragsmanager DeLuxe 2 veröffentlichen
 
-Diese Anleitung führt vom fertigen Quellcode zu einer direkt verteilbaren Windows-Version, einer signierten Android-APK und einer iPhone-IPA für Sideloadly. Die Schritte 1 bis 5 gelten für jede Version. 
+Diese Anleitung führt vom fertigen Quellcode zu einer direkt verteilbaren Windows-Version, einer signierten Android-APK und einer gemeinsamen IPA für TestFlight und Sideloadly. Die Schritte 1 bis 5 gelten für jede Version.
 
 | Plattform | Erstellen | Was du weitergibst |
 | --- | --- | --- |
 | Windows x64 | PowerShell, Schritt 2 | ZIP mit dem vollständigen Ordner einschließlich `Vortragsmanager.exe` |
 | Android | PowerShell, Schritt 3 | Signierte `.apk` |
-| iOS | Codemagic, Schritt 4 | `Vortragsmanager-iOS.ipa` zur Signierung mit Sideloadly |
+| iOS | Codemagic, Schritt 4 | `Vortragsmanager.ipa` zur Signierung mit Sideloadly |
 | iOS und macOS | Codemagic, Abschnitt TestFlight | Einladung über App Store Connect |
 
 Der aktuelle [Codemagic-Workflow](codemagic.yaml) für Android erzeugt ein **AAB** für Google Play. Für eine APK auf Codemagic gibt es am Ende eine optionale Anleitung.
@@ -102,32 +102,24 @@ Copy-Item $apk.FullName (Join-Path $ziel "Vortragsmanager-$version-Android.apk")
 
 [Microsoft-Anleitung zur Android-Signierung](https://learn.microsoft.com/en-us/dotnet/maui/android/deployment/publish-cli?view=net-maui-10.0)
 
-## 4. iOS – IPA auf Codemagic erstellen
+## 4. iOS – TestFlight-IPA für Sideloadly verwenden
 
-Die Konfiguration **codemagic.yaml** liegt im Stammverzeichnis von `main`. Falls die Workflows fehlen, Branch prüfen und die Konfiguration neu laden.
-Für den vorhandenen Sideloadly-Workflow sind keine Apple-Zertifikate oder Provisioning Profiles auf Codemagic erforderlich. Die Signierung erfolgt später auf dem eigenen Rechner.
+Ein Build reicht für beide Installationswege. Codemagic lädt die signierte IPA automatisch zu App Store Connect hoch. Sideloadly signiert dieselbe Datei bei der Installation erneut.
 
-### Bei jeder neuen Version
-
-1. **Applications → Vortragsmanager2 → Start new build** öffnen. Beim ersten Mal kann der Button **Start your first build** heißen.
-2. Im Dialog **Specify build configuration** die Option **Build branch** und den Branch **main** wählen.
-3. Als Workflow **Vortragsmanager iOS IPA (Sideloadly)** (`ios-sideloadly`) auswählen. Der Workflow **Vortragsmanager iOS Simulator** liefert eine Simulator-ZIP, die sich auf dem iPhone nicht verwenden lässt.
-4. **Start new build** anklicken. Auf der Build-Seite die Commit-ID mit Schritt 1 vergleichen. Bei abweichendem Stand den richtigen Commit auf GitHub prüfen und den Build neu starten.
-5. Nach erfolgreichem Build auf der Build-Seite **Artifacts** öffnen und **Vortragsmanager-iOS.ipa** herunterladen. Der Pfad im Build lautet `artifacts/Vortragsmanager-iOS.ipa`. Die Datei im Versionsordner aus Schritt 1 ablegen. Bei Download in den Standardordner geht das so:
+1. Liegt für den gewünschten Commit bereits ein erfolgreicher **Vortragsmanager iOS TestFlight**-Build vor, öffne ihn direkt. Andernfalls starte den Workflow `ios-testflight` auf `main` wie im Abschnitt TestFlight beschrieben.
+2. Prüfe die Commit-ID und lade unter **Artifacts** die Datei **Vortragsmanager.ipa** herunter.
+3. Kopiere die Datei in den Versionsordner aus Schritt 1.
 
    ```powershell
-   Copy-Item "$HOME\Downloads\Vortragsmanager-iOS.ipa" (Join-Path $ziel 'Vortragsmanager-iOS.ipa')
+   Copy-Item "$HOME\Downloads\Vortragsmanager.ipa" (Join-Path $ziel 'Vortragsmanager.ipa')
    ```
 
-7. Bei einem Fehler den ersten roten Schritt öffnen. Bei SDK- oder Xcode-Fehlern die in [codemagic.yaml](codemagic.yaml) festgelegten Werte für `xcode`, `DOTNET_SDK_VERSION` und `DOTNET_WORKLOAD_VERSION` mit der Build-Ausgabe abgleichen. Änderungen an der YAML-Datei vor dem nächsten Versuch auf GitHub bereitstellen.
+### Auf dem iPhone oder iPad testen
 
-### Auf dem iPhone testen
-
-Die IPA ist **unsigniert**. Sie ist für Sideloadly bestimmt und kein App-Store- oder TestFlight-Paket.
-
-1. App [Sideloadly](https://sideloadly.io/) auf dem Entwicklungs-Rechner öffnen. iPhone verbinden, entsperren und bei Bedarf dem Rechner vertrauen.
-2. Das iPhone auswählen und die heruntergeladene IPA in Sideloadly ziehen. 3. **Start** anklicken und die angezeigten Anmeldeschritte abschließen. Bei Bedarf auf dem iPhone unter **Einstellungen → Allgemein → VPN und Geräteverwaltung** dem eigenen Entwicklerprofil vertrauen und unter **Datenschutz & Sicherheit** den Entwicklermodus aktivieren.
-4. App starten. Bei kostenlosen Apple Accounts ist die Signierung üblicherweise nach sieben Tagen zu erneuern. Dafür kann dieselbe IPA erneut signiert werden.
+1. Öffne [Sideloadly](https://sideloadly.io/), verbinde das entsperrte Gerät und wähle es aus.
+2. Ziehe `Vortragsmanager.ipa` in Sideloadly, klicke auf **Start** und folge den Anmeldeschritten.
+3. Vertraue bei Bedarf unter **Einstellungen → Allgemein → VPN und Geräteverwaltung** dem Entwicklerprofil. Ab iOS oder iPadOS 16 kannst du bei Bedarf unter **Datenschutz & Sicherheit** den Entwicklermodus aktivieren.
+4. Starte die App. Wenn die Signatur abläuft, kannst du dieselbe IPA erneut signieren.
 
 [Codemagic-Anleitung zum manuellen Build](https://docs.codemagic.io/getting-started/yaml/) · [Sideloadly-FAQ](https://sideloadly.io/faq.html)
 
@@ -137,7 +129,7 @@ Die IPA ist **unsigniert**. Sie ist für Sideloadly bestimmt und kein App-Store-
 $dateien = @(
     (Join-Path $ziel "Vortragsmanager-$version-Windows-x64.zip")
     (Join-Path $ziel "Vortragsmanager-$version-Android.apk")
-    (Join-Path $ziel 'Vortragsmanager-iOS.ipa')
+    (Join-Path $ziel 'Vortragsmanager.ipa')
 )
 Get-Item -LiteralPath $dateien | Select-Object Name, Length
 Get-FileHash -LiteralPath $dateien -Algorithm SHA256

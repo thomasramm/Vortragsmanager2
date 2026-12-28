@@ -33,8 +33,20 @@ workflows:
             extension=ipa
           else
             app-store-connect fetch-signing-files "$bundle" --platform MAC_OS --type MAC_APP_STORE --create
-            app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save ||
+            # A successful CLI exit alone does not guarantee a saved installer identity.
+            has_installer() {
+              local file
+              for file in "$HOME/Library/Developer/Xcode/UserData/Certificates/"MAC_INSTALLER_DISTRIBUTION_*.p12 \
+                          "$HOME/Library/MobileDevice/Certificates/"MAC_INSTALLER_DISTRIBUTION_*.p12; do
+                [[ -s "$file" ]] && return 0
+              done
+              return 1
+            }
+            if ! app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save || ! has_installer; then
+              echo "No saved Mac installer certificate. Requesting one from Apple."
               app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
+            fi
+            has_installer || { echo "No MAC_INSTALLER_DISTRIBUTION .p12 saved. Check certificate creation and API permissions."; exit 1; }
             args=(-p:CreatePackage=true -p:EnablePackageSigning=true -p:CodesignEntitlements=Platforms/MacCatalyst/Entitlements.plist)
             extension=pkg
           fi
@@ -42,7 +54,8 @@ workflows:
           identities=$(keychain list-certificates)
           signing=$(jq -er 'first(.[] | .common_name | select(test("^(Apple Distribution|iPhone Distribution|3rd Party Mac Developer Application):")))' <<< "$identities")
           if [[ "$APPLE_TARGET" == maccatalyst ]]; then
-            installer=$(jq -er 'first(.[] | .common_name | select(contains("Mac Developer Installer")))' <<< "$identities")
+            installer=$(jq -er 'first(.[] | .common_name | select(test("^(3rd Party Mac Developer Installer|Mac Installer Distribution):")))' <<< "$identities") ||
+              { echo "Mac installer certificate missing from keychain after import."; exit 1; }
             args+=("-p:PackageSigningKey=$installer")
           fi
           uuid=""
@@ -124,48 +137,6 @@ workflows:
           ditto -c -k --keepParent "$app_bundle" artifacts/Vortragsmanager-iOS-Simulator.zip
     artifacts:
       - artifacts/Vortragsmanager-iOS-Simulator.zip
-
-  ios-sideloadly:
-    name: Vortragsmanager iOS IPA (Sideloadly)
-    instance_type: mac_mini_m2
-    max_build_duration: 45
-    environment:
-      xcode: '26.6'
-      vars:
-        DOTNET_SDK_VERSION: '10.0.401'
-        DOTNET_WORKLOAD_VERSION: '10.0.401'
-    scripts:
-      - name: Install .NET SDK and MAUI iOS workload
-        script: |
-          set -euo pipefail
-          sdk_dir="$CM_BUILD_DIR/.dotnet"
-          install_script="$(mktemp)"
-          trap 'rm -f "$install_script"' EXIT
-          curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output "$install_script"
-          bash "$install_script" --version "$DOTNET_SDK_VERSION" --install-dir "$sdk_dir" --architecture arm64
-          "$sdk_dir/dotnet" --version
-          xcodebuild -version
-          "$sdk_dir/dotnet" workload install maui-ios --version "$DOTNET_WORKLOAD_VERSION"
-      - name: Build unsigned iPhone IPA for Sideloadly
-        script: |
-          set -euo pipefail
-          mkdir -p "$CM_BUILD_DIR/artifacts"
-          ipa="$CM_BUILD_DIR/artifacts/Vortragsmanager-iOS.ipa"
-          "$CM_BUILD_DIR/.dotnet/dotnet" build Vortragsmanager/Vortragsmanager.csproj \
-            --configuration Release \
-            --framework net10.0-ios \
-            --runtime ios-arm64 \
-            -p:TargetFrameworks=net10.0-ios \
-            -p:EnableCodeSigning=false \
-            -p:CodesignRequireProvisioningProfile=false \
-            -p:EnableSourceLink=false \
-            -p:BuildIpa=true \
-            -p:IpaPackagePath="$ipa"
-
-          unzip -tq "$ipa"
-          unzip -Z1 "$ipa" | grep -Fx 'Payload/Vortragsmanager.app/Info.plist'
-    artifacts:
-      - artifacts/Vortragsmanager-iOS.ipa
 
   android-play-internal:
     name: Vortragsmanager Android interner Test
