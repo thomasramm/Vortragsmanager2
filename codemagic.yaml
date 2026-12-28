@@ -8,7 +8,7 @@ workflows:
     environment:
       groups:
         - apple_signing
-      xcode: '26.6'
+      xcode: '27.3'
       vars:
         APPLE_TARGET: ios
     scripts: &testflight_scripts
@@ -20,8 +20,8 @@ workflows:
           install_script="$(mktemp)"
           trap 'rm -f "$install_script"' EXIT
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$install_script"
-          bash "$install_script" --version 10.0.401 --install-dir "$sdk_dir" --architecture arm64
-          "$sdk_dir/dotnet" workload install "maui-$APPLE_TARGET" --version 10.0.401
+          bash "$install_script" --version 10.0.405 --install-dir "$sdk_dir" --architecture arm64
+          "$sdk_dir/dotnet" workload install "maui-$APPLE_TARGET" --version 10.0.405.2
       - name: Sign and package TestFlight build
         script: |
           set -euo pipefail
@@ -50,7 +50,12 @@ workflows:
             args=(-p:CreatePackage=true -p:EnablePackageSigning=true -p:CodesignEntitlements=Platforms/MacCatalyst/Entitlements.plist)
             extension=pkg
           fi
-          keychain add-certificates
+          if [[ "$APPLE_TARGET" == maccatalyst ]]; then
+            # MAUI signs the installer with productbuild, outside the CLI's default allowlist.
+            keychain add-certificates --allow-app codesign productsign productbuild
+          else
+            keychain add-certificates
+          fi
           identities=$(keychain list-certificates)
           signing=$(jq -er 'first(.[] | .common_name | select(test("^(Apple Distribution|iPhone Distribution|3rd Party Mac Developer Application):")))' <<< "$identities")
           if [[ "$APPLE_TARGET" == maccatalyst ]]; then
@@ -91,7 +96,7 @@ workflows:
     environment:
       groups:
         - apple_signing
-      xcode: '26.6'
+      xcode: '27.3'
       vars:
         APPLE_TARGET: maccatalyst
     scripts: *testflight_scripts
@@ -104,10 +109,10 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
-      xcode: '26.6'
+      xcode: '27.3'
       vars:
-        DOTNET_SDK_VERSION: '10.0.401'
-        DOTNET_WORKLOAD_VERSION: '10.0.401'
+        DOTNET_SDK_VERSION: '10.0.405'
+        DOTNET_WORKLOAD_VERSION: '10.0.405.2'
     scripts:
       - name: Install .NET SDK and MAUI iOS workload
         script: |
