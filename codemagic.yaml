@@ -38,6 +38,48 @@ workflows:
     artifacts:
       - artifacts/Vortragsmanager-iOS-Simulator.zip
 
+  ios-sideloadly:
+    name: Vortragsmanager iOS IPA (Sideloadly)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: '26.6'
+      vars:
+        DOTNET_SDK_VERSION: '10.0.401'
+        DOTNET_WORKLOAD_VERSION: '10.0.401'
+    scripts:
+      - name: Install .NET SDK and MAUI iOS workload
+        script: |
+          set -euo pipefail
+          sdk_dir="$CM_BUILD_DIR/.dotnet"
+          install_script="$(mktemp)"
+          trap 'rm -f "$install_script"' EXIT
+          curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output "$install_script"
+          bash "$install_script" --version "$DOTNET_SDK_VERSION" --install-dir "$sdk_dir" --architecture arm64
+          "$sdk_dir/dotnet" --version
+          xcodebuild -version
+          "$sdk_dir/dotnet" workload install maui-ios --version "$DOTNET_WORKLOAD_VERSION"
+      - name: Build unsigned iPhone IPA for Sideloadly
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/artifacts"
+          ipa="$CM_BUILD_DIR/artifacts/Vortragsmanager-iOS.ipa"
+          "$CM_BUILD_DIR/.dotnet/dotnet" build Vortragsmanager/Vortragsmanager.csproj \
+            --configuration Release \
+            --framework net10.0-ios \
+            --runtime ios-arm64 \
+            -p:TargetFrameworks=net10.0-ios \
+            -p:EnableCodeSigning=false \
+            -p:CodesignRequireProvisioningProfile=false \
+            -p:EnableSourceLink=false \
+            -p:BuildIpa=true \
+            -p:IpaPackagePath="$ipa"
+
+          unzip -tq "$ipa"
+          unzip -Z1 "$ipa" | grep -Fx 'Payload/Vortragsmanager.app/Info.plist'
+    artifacts:
+      - artifacts/Vortragsmanager-iOS.ipa
+
   android-play-internal:
     name: Vortragsmanager Android interner Test
     instance_type: mac_mini_m2

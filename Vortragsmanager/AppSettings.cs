@@ -22,7 +22,7 @@ public sealed class AppSettings
         set => Preferences.Default.Set(nameof(AutomaticBackupsEnabled), value);
     }
 
-    public int CatalogUpdateDays => Preferences.Default.Get("CatalogUpdateDays", 0);
+    public int CatalogUpdateDays => Preferences.Default.Get("CatalogUpdateDays", 7);
     public event EventHandler? Changed;
 
     internal void SetDemoMode(bool demo)
