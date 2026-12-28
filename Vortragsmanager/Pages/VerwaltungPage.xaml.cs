@@ -17,6 +17,8 @@ public partial class VerwaltungPage : ContentPage
         TalkCatalogService catalog, SynchronisierenPage synchronization, AutomaticBackups backups)
     {
         InitializeComponent();
+        ProgramVersionLabel.Text = $"Programmversion {AppInfo.Current.VersionString} (Build {AppInfo.Current.BuildString})";
+        SyncVersionLabel.Text = $"Synchronisationsformat {LanSyncService.ProtocolVersion}";
         _management = management;
         _settings = settings;
         _database = database;
@@ -29,8 +31,11 @@ public partial class VerwaltungPage : ContentPage
         AddMenuButton("Abwesenheiten", "ui_absence.png", () => Navigation.PushModalAsync(new AbsencesPage(_management)));
         AddMenuButton("Vortragsthemen", "ui_topics.png", OpenTalkCatalogAsync);
         AddMenuButton("Vorlagen", "ui_templates.png", OpenTemplatesAsync);
-        AddMenuButton("Programmeinstellungen", "ui_settings.png", () => Navigation.PushModalAsync(new ProgrammeinstellungenPage(_settings, _database, _sync, _catalog)));
-        AddMenuButton("Sicherungen", "ui_history.png", () => Navigation.PushModalAsync(new BackupHistoryPage(backups, settings)));
+        Task OpenSettingsAsync(bool showDatabase) => Navigation.PushModalAsync(
+            new ProgrammeinstellungenPage(_settings, _database, _sync, _catalog, showDatabase));
+        AddMenuButton("Programmeinstellungen", "ui_settings.png", () => OpenSettingsAsync(false));
+        AddMenuButton("Sicherungen", "ui_history.png", () => Navigation.PushModalAsync(
+            new BackupHistoryPage(backups, settings, () => OpenSettingsAsync(true))));
         AddMenuButton("Changelog", "ui_history.png", OpenChangelogAsync);
         ArrangeManagementMenu();
         settings.Changed += (_, _) =>
@@ -90,6 +95,17 @@ public partial class VerwaltungPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        try
+        {
+            var status = await _database.GetStatusAsync();
+            DatabaseVersionLabel.Text = status.HasDatabase
+                ? $"Datenbankversion {status.FormatVersion} · Lokales Schema {status.LocalSchemaVersion ?? "unbekannt"}"
+                : "Keine lokale Datenbank eingerichtet";
+        }
+        catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or InvalidDataException)
+        {
+            DatabaseVersionLabel.Text = "Datenbankversion nicht verfügbar";
+        }
         await LoadActivityHistoryAsync();
     }
 

@@ -419,7 +419,10 @@ public sealed partial class LegacyDatabaseImporter(string appDataDirectory)
         var deviceId = ReadMetadata(database, "DeviceId");
         var importedUtc = DateTimeOffset.TryParse(ReadMetadata(database, "ImportedUtc"), out var parsed) ? parsed : (DateTimeOffset?)null;
         return new LocalDatabaseStatus(true, formatVersion, deviceId, importedUtc, path)
-        { IsDemo = ReadMetadata(database, DemoKey) == "1" };
+        {
+            IsDemo = ReadMetadata(database, DemoKey) == "1",
+            LocalSchemaVersion = ReadMetadata(database, "LocalSchemaVersion")
+        };
     }
 
     private static int ReadLegacyFormatVersion(SqliteConnection connection)
@@ -499,6 +502,7 @@ public sealed record LegacyImportResult(int FormatVersion, string DeviceId, Date
 
 public sealed record LocalDatabaseStatus(bool HasDatabase, int? FormatVersion, string? DeviceId, DateTimeOffset? ImportedUtc, string? DatabasePath)
 {
+    public string? LocalSchemaVersion { get; init; }
     public bool IsDemo { get; init; }
     public static LocalDatabaseStatus NotConfigured { get; } = new(false, null, null, null, null);
 }

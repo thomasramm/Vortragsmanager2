@@ -16,6 +16,8 @@ internal sealed class ExportListsPage : ContentPage
     private readonly Entry _weeks = new() { Text = "12", Keyboard = Keyboard.Numeric, HorizontalOptions = LayoutOptions.Fill };
     private int _year = Math.Clamp(DateTime.Today.Year, MinimumYear, MaximumYear);
     private bool _exporting;
+    private const string PdfPreference = "ExportLists.UsePdf";
+    private readonly RadioButton _pdf = new() { Content = "PDF", GroupName = "ListExportFormat" };
 
     internal ExportListsPage(PlanExportService exports, MeetingDutyService duties)
     {
@@ -40,15 +42,17 @@ internal sealed class ExportListsPage : ContentPage
         yearHeader.Add(yearControls, 0, 0);
         yearHeader.Add(Text("Listenausgabe nach Jahr", "SectionTitle"), 1, 0);
 
-        var pdf = new RadioButton { Content = "PDF", IsChecked = true, GroupName = "PlanExportFormat" };
-        var excel = new RadioButton { Content = "Excel", GroupName = "PlanExportFormat" };
-        var formats = new VerticalStackLayout { Children = { pdf, excel } };
-        Task ExportSelectedPlanAsync() => ExportPlanAsync(pdf.IsChecked);
+        var excel = new RadioButton { Content = "Excel", GroupName = "ListExportFormat" };
+        var formats = new HorizontalStackLayout { Spacing = 12, Children = { Text("Format", "SectionTitle"), _pdf, excel } };
+        _pdf.IsChecked = Preferences.Default.Get(PdfPreference, true);
+        excel.IsChecked = !_pdf.IsChecked;
+        _pdf.CheckedChanged += (_, e) => Preferences.Default.Set(PdfPreference, e.Value);
+        Task ExportSelectedPlanAsync() => ExportPlanAsync(_pdf.IsChecked);
         var planButton = ExportButton("Mein Plan", "export", ExportSelectedPlanAsync);
         planButton.LineBreakMode = LineBreakMode.WordWrap;
 
         var withYear = ArrangeCards(
-            ExportCard(planButton, "preview_mein_plan_pdf.png", "Mein Plan im gewählten Format ausgeben", ExportSelectedPlanAsync, formats),
+            ExportCard(planButton, "preview_mein_plan_pdf.png", "Mein Plan im gewählten Format ausgeben", ExportSelectedPlanAsync),
             ListCard("Kontaktliste", "preview_kontakt.png", ExportKind.Contacts),
             ListCard("Rednerdaten", "preview_redner.png", ExportKind.Speakers,
                 Text("Zusammenkunftszeiten für dieses Jahr und das Folgejahr", "MetaLabel")),
@@ -69,7 +73,7 @@ internal sealed class ExportListsPage : ContentPage
             ListCard("Vorträge", "preview_vortraege.png", ExportKind.Talks));
         Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children =
         {
-            yearHeader, withYear, Text("Weitere Ausgaben", "SectionTitle"), other
+            formats, yearHeader, withYear, Text("Weitere Ausgaben", "SectionTitle"), other
         } } };
 
         void ChangeYear(int offset)
@@ -129,7 +133,7 @@ internal sealed class ExportListsPage : ContentPage
     }
 
     private Border ListCard(string title, string preview, ExportKind kind, View? options = null) =>
-        ExportCard(ExportButton(title, "export", () => ExportListAsync(kind)), preview, $"{title} als Excel ausgeben", () => ExportListAsync(kind), options);
+        ExportCard(ExportButton(title, "export", () => ExportListAsync(kind)), preview, $"{title} im gewählten Format ausgeben", () => ExportListAsync(kind), options);
 
     private static Border ExportCard(View header, string preview, string description, Func<Task> export, View? options = null)
     {
@@ -151,8 +155,8 @@ internal sealed class ExportListsPage : ContentPage
         if (kind == ExportKind.Poster && (!int.TryParse(_weeks.Text, out count) || count is < 1 or > 53))
             throw new InvalidOperationException("Gib eine Anzahl zwischen 1 und 53 Wochen ein.");
         var year = kind is ExportKind.Contacts or ExportKind.Speakers or ExportKind.Data ? _year : DateTime.Today.Year;
-        return await _exports.CreateListAsync(kind, year, _start.Date ?? DateTime.Today, count, PosterTemplate.GetFile(), _duties);
-    }, "Excel-Liste");
+        return await _exports.CreateListAsync(kind, year, _start.Date ?? DateTime.Today, count, PosterTemplate.GetFile(), _duties, _pdf.IsChecked);
+    }, _pdf.IsChecked ? "PDF-Liste" : "Excel-Liste");
 
     private Task ExportPlanAsync(bool pdf) =>
         ShareAsync(() => pdf ? _exports.CreatePdfAsync(_year) : _exports.CreateExcelAsync(_year),
@@ -165,14 +169,47 @@ internal sealed class ExportListsPage : ContentPage
         try
         {
             var path = await create();
+#if WINDOWS
+            try { await SaveListAsync(path); }
+            finally { File.Delete(path); }
+#else
             await Share.Default.RequestAsync(new ShareFileRequest { Title = title, File = new ShareFile(path) });
+#endif
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
             await DisplayAlertAsync("Export nicht möglich", exception.Message, "OK");
         }
         finally { _exporting = false; }
     }
+
+#if WINDOWS
+    private async Task SaveListAsync(string path)
+    {
+        if (Window?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow)
+            throw new InvalidOperationException("Das Fenster für die Dateiauswahl ist nicht verfügbar.");
+        var extension = Path.GetExtension(path);
+        var name = Path.GetFileNameWithoutExtension(path);
+        var suffix = name.LastIndexOf('-');
+        if (suffix > 0 && Guid.TryParseExact(name[(suffix + 1)..], "N", out _)) name = name[..suffix];
+        var picker = new Windows.Storage.Pickers.FileSavePicker
+        {
+            SettingsIdentifier = "VortragsmanagerListExport",
+            SuggestedFileName = FormattableString.Invariant($"{name}-{DateTime.Now:yyyyMMdd-HHmmss}")
+        };
+        picker.FileTypeChoices.Add(extension == ".pdf" ? "PDF-Dokument" : "Excel-Arbeitsmappe", new List<string> { extension });
+        picker.DefaultFileExtension = extension;
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(nativeWindow));
+        var file = await picker.PickSaveFileAsync();
+        if (file is null) return;
+        await using var source = File.OpenRead(path);
+        using var access = await file.OpenAsync(Windows.Storage.FileAccessMode.ReadWrite);
+        using var destination = access.AsStreamForWrite();
+        destination.SetLength(0);
+        await source.CopyToAsync(destination);
+        await destination.FlushAsync();
+    }
+#endif
 
     private static Label Text(string text, string style) =>
         new() { Text = text, Style = (Style)Application.Current!.Resources[style], VerticalTextAlignment = TextAlignment.Center };

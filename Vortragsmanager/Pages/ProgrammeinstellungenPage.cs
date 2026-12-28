@@ -12,7 +12,8 @@ internal sealed class ProgrammeinstellungenPage : RosterEditorPage
     private readonly Button _export;
     private readonly Button _delete;
 
-    public ProgrammeinstellungenPage(AppSettings settings, LegacyDatabaseImporter database, LanSyncService sync, TalkCatalogService catalog)
+    public ProgrammeinstellungenPage(AppSettings settings, LegacyDatabaseImporter database, LanSyncService sync, TalkCatalogService catalog,
+        bool showDatabase = false)
         : base("Programmeinstellungen")
     {
         _database = database;
@@ -75,7 +76,15 @@ internal sealed class ProgrammeinstellungenPage : RosterEditorPage
                 Heading("Datenbank"), _databaseStatus, databaseActions
             }
         };
-        AddCard(Form, databaseSection);
+        var databaseCard = AddCard(Form, databaseSection);
+        if (showDatabase) databaseCard.Loaded += ScrollToDatabase;
+
+        async void ScrollToDatabase(object? sender, EventArgs args)
+        {
+            databaseCard.Loaded -= ScrollToDatabase;
+            if (Form.Parent is ScrollView scroll)
+                await scroll.ScrollToAsync(databaseCard, ScrollToPosition.Start, false);
+        }
         UpdateDatabaseStatus();
         AddSaveActions("Einstellungen speichern", async () =>
         {

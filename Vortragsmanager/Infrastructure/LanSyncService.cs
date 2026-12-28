@@ -11,6 +11,7 @@ namespace Vortragsmanager.Maui.Infrastructure;
 /// <summary>Direct, encrypted peer synchronization. It has no cloud or relay dependency.</summary>
 public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool enabled = true) : IAsyncDisposable
 {
+    internal const int ProtocolVersion = 1;
     public const int DefaultPort = 47636;
     internal const string LastSuccessfulSyncKey = "LastSuccessfulSyncUtc";
     internal const string ConfirmedLocalSequenceKey = "ConfirmedLocalSyncSequence";
@@ -150,15 +151,14 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
         var token = timeout.Token;
         var status = await database.GetStatusAsync(token);
 
-        using var client = new TcpClient();
-        await client.ConnectAsync(remoteAddress, port, token);
+        using var client = await OpenConnectionAsync(remoteAddress, port, token);
         await using var stream = client.GetStream();
         var key = SHA256.HashData(Encoding.UTF8.GetBytes(pairingCode.Trim().ToUpperInvariant()));
         var sessionKey = await ClientHandshakeAsync(stream, key, token);
         if (!status.HasDatabase) timeout.CancelAfter(DatabaseTransferTimeout);
         var outgoing = status.DatabasePath is { } path
             ? await Task.Run(() => ReadChanges(path, token), token)
-            : new SyncEnvelope(1, "", "", [], WantsDatabase: true);
+            : new SyncEnvelope(ProtocolVersion, "", "", [], WantsDatabase: true);
         var request = outgoing with { ConfirmsReceipt = true, SupportsDatabaseTransfer = true };
         var requestBytes = JsonSerializer.SerializeToUtf8Bytes(request);
         var deferred = requestBytes.Length > MaxMessageBytes;
@@ -232,6 +232,36 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
         transaction.Commit();
     }
 
+    private static async Task<TcpClient> OpenConnectionAsync(IPAddress address, int port, CancellationToken token)
+    {
+        // iOS may reject the first socket while the local network prompt is still visible.
+        // Only retry connection setup, before any sync data is sent.
+        for (var attempt = 0; ; attempt++)
+        {
+            var client = new TcpClient(address.AddressFamily);
+            try
+            {
+                await client.ConnectAsync(address, port, token);
+                return client;
+            }
+            catch (SocketException error) when (OperatingSystem.IsIOS() &&
+                error.SocketErrorCode is SocketError.HostUnreachable or SocketError.NetworkUnreachable)
+            {
+                client.Dispose();
+                if (attempt >= 3)
+                    throw new InvalidOperationException(
+                        $"Das Gerät unter {address} ist nicht erreichbar. Prüfe, ob beide Geräte im selben WLAN sind und sich gegenseitig erreichen dürfen. " +
+                        "Prüfe unter Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk, ob der Vortragsmanager Zugriff hat.", error);
+                await Task.Delay(TimeSpan.FromSeconds(2), token);
+            }
+            catch
+            {
+                client.Dispose();
+                throw;
+            }
+        }
+    }
+
     private async Task AcceptConnectionsAsync(TcpListener listener, string pairingCode, CancellationToken cancellationToken)
     {
         var sessions = new List<Task>();
@@ -279,7 +309,7 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
                     }
                     else
                     {
-                        var want = new SyncEnvelope(1, "", "", [], SupportsDatabaseTransfer: true, WantsDatabase: true);
+                        var want = new SyncEnvelope(ProtocolVersion, "", "", [], SupportsDatabaseTransfer: true, WantsDatabase: true);
                         await WriteEncryptedAsync(stream, sessionKey, JsonSerializer.SerializeToUtf8Bytes(want), token);
                         // The next response is the receipt or an error after the transfer header.
                         var snapshot = await ReadEnvelopeAsync(stream, sessionKey, token);
@@ -320,7 +350,7 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
                     var error = exception is InvalidDataException ? message : "Das bereitstellende Gerät konnte die Abgleichdaten nicht verarbeiten.";
                     try
                     {
-                        var response = new SyncEnvelope(1, "", "", [], Error: error);
+                        var response = new SyncEnvelope(ProtocolVersion, "", "", [], Error: error);
                         await WriteEncryptedAsync(stream, sessionKey, JsonSerializer.SerializeToUtf8Bytes(response), token);
                     }
                     catch (Exception sendError) when (sendError is IOException or SocketException or OperationCanceledException) { }
@@ -445,7 +475,7 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
             token.ThrowIfCancellationRequested();
             changes.Add(new SyncWireChange(reader.GetString(0), reader.GetString(1), reader.GetInt64(2), reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.GetString(7)));
         }
-        return new SyncEnvelope(1, deviceId, datasetId, changes);
+        return new SyncEnvelope(ProtocolVersion, deviceId, datasetId, changes);
     }
 
     private static IEnumerable<SyncWireChange> OrderIncomingChanges(IEnumerable<SyncWireChange> changes)
@@ -514,7 +544,7 @@ public sealed partial class LanSyncService(LegacyDatabaseImporter database, bool
 
     private static SyncApplyResult ApplyChanges(string path, SyncEnvelope envelope, CancellationToken token)
     {
-        if (envelope.Version != 1 || envelope.Changes.Count > 100_000) throw new InvalidDataException("Die andere Installation verwendet ein inkompatibles Synchronisationsformat.");
+        if (envelope.Version != ProtocolVersion || envelope.Changes.Count > 100_000) throw new InvalidDataException("Die andere Installation verwendet ein inkompatibles Synchronisationsformat.");
         using var connection = Open(path);
         var localDatasetId = ReadMetadata(connection, "DatasetId");
         if (!string.Equals(localDatasetId, envelope.DatasetId, StringComparison.Ordinal))

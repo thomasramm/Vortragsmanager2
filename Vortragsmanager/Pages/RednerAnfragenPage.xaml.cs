@@ -151,17 +151,11 @@ internal sealed class SpeakerRequestDraftPage : RosterEditorPage
         SelectedSuggestion[] speakers, string mail, Action saved) : base("Anfrage-Mail")
     {
         var editor = Notes(Form, $"Anfrage an {congregation.Name}", mail);
-        AddSaveActions("Anfrage speichern und Mailtext kopieren", async () =>
+        AddSaveActions("Anfrage speichern", async () =>
         {
-            var text = editor.Text ?? "";
-            await requests.CreateRequestAsync(congregation, weeks, speakers, text);
-            try { await Clipboard.Default.SetTextAsync(text); }
-            catch (Exception exception) when (exception is InvalidOperationException or UnauthorizedAccessException)
-            {
-                await DisplayAlertAsync("Anfrage gespeichert", "Der Text ist bei den offenen Anfragen verfügbar und konnte derzeit nicht kopiert werden.", "OK");
-            }
+            await requests.CreateRequestAsync(congregation, weeks, speakers, editor.Text ?? "");
             return true;
-        }, () => { saved(); return Task.CompletedTask; });
+        }, () => { saved(); return Task.CompletedTask; }, firstAction: MailDraftPage.CopyButton(this, editor));
     }
 }
 

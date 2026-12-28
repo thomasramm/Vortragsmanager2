@@ -10,6 +10,8 @@ namespace Vortragsmanager.Maui.Pages;
 public partial class SynchronisierenPage : ContentPage
 {
     private const string LastHostPreference = "LastSyncHost";
+    private readonly Entry[] _hostParts = new Entry[4];
+    private bool _changingHost;
     private readonly LanSyncService _sync;
     private readonly SyncConflictService _conflicts;
     private bool _opening;
@@ -25,10 +27,72 @@ public partial class SynchronisierenPage : ContentPage
         _sync.IncomingSyncCompleted += (_, result) => Dispatcher.Dispatch(async () => await ShowSyncResultAsync(result));
         _sync.IncomingSyncFailed += (_, message) => Dispatcher.Dispatch(async () => await ShowSyncErrorAsync(message));
         BindingContext = this;
-        HostEntry.Text = Preferences.Default.Get(LastHostPreference, "");
-        HostEntry.TextChanged += (_, args) => Preferences.Default.Set(LastHostPreference, args.NewTextValue?.Trim() ?? "");
+        InitializeHostFields();
         PairingCodeEntry.Text = LanSyncService.CreatePairingCode();
         UpdateListeningState();
+    }
+
+    private string HostAddress => string.Join(".", _hostParts.Select(part => part.Text));
+
+    private static bool ValidPart(string value) =>
+        value.Length is >= 1 and <= 3 && value.All(char.IsAsciiDigit) && byte.TryParse(value, out _);
+
+    private void InitializeHostFields()
+    {
+        var saved = Preferences.Default.Get(LastHostPreference, "").Trim().Split('.');
+        string[] example = ["192", "168", "1", "25"];
+        for (var i = 0; i < _hostParts.Length; i++)
+        {
+            var index = i;
+            var field = new Entry
+            {
+                Keyboard = Keyboard.Numeric, HorizontalTextAlignment = TextAlignment.Center,
+                Placeholder = example[i], ReturnType = ReturnType.Next,
+                Text = saved.Length == 4 && ValidPart(saved[i]) ? saved[i] : ""
+            };
+            SemanticProperties.SetDescription(field, $"WLAN-Adresse, Teil {i + 1} von 4");
+            _hostParts[i] = field;
+            HostFields.Add(field, 2 * i, 0);
+            field.Completed += (_, _) => FocusNextPart(index);
+            field.TextChanged += (_, args) => ChangeHostPart(index, args.OldTextValue ?? "", args.NewTextValue ?? "");
+        }
+    }
+
+    private void FocusNextPart(int index)
+    {
+        if (index == 3) { RemoteCodeEntry.Focus(); return; }
+        var next = _hostParts[index + 1];
+        next.Focus();
+        next.CursorPosition = 0;
+        next.SelectionLength = next.Text?.Length ?? 0;
+    }
+
+    private void ChangeHostPart(int index, string previous, string text)
+    {
+        if (_changingHost) return;
+        _changingHost = true;
+        try
+        {
+            var parts = text.Trim().Split('.');
+            if (parts.Length == 4 && parts.All(ValidPart))
+            {
+                for (var i = 0; i < 4; i++) _hostParts[i].Text = parts[i];
+                FocusNextPart(3);
+            }
+            else if (text.EndsWith('.') || text.EndsWith(','))
+            {
+                _hostParts[index].Text = previous;
+                if (ValidPart(previous)) FocusNextPart(index);
+            }
+            else if (text.Length > 0 && !ValidPart(text))
+            {
+                _hostParts[index].Text = previous;
+                return;
+            }
+            else if (text.Length == 3 && index < 3) FocusNextPart(index);
+            Preferences.Default.Set(LastHostPreference, HostAddress);
+        }
+        finally { _changingHost = false; }
     }
 
     public ObservableCollection<SyncConflictItem> PendingConflicts { get; } = new();
@@ -123,7 +187,10 @@ public partial class SynchronisierenPage : ContentPage
         try
         {
             SetStatus("Abgleich läuft", "Die Geräte tauschen Änderungen aus …", "Accent");
-            var result = await _sync.ConnectAndSyncAsync(HostEntry.Text ?? "", RemoteCodeEntry.Text ?? "");
+            if (!_hostParts.All(part => ValidPart(part.Text ?? "")))
+                throw new ArgumentException("Gib alle vier Teile der WLAN-Adresse als Zahlen von 0 bis 255 ein.");
+            var host = string.Join(".", _hostParts.Select(part => byte.Parse(part.Text!).ToString()));
+            var result = await _sync.ConnectAndSyncAsync(host, RemoteCodeEntry.Text ?? "");
             await ShowSyncResultAsync(result);
             if (_receiveDatabase && result.Transfer == DatabaseTransfer.Received && Navigation.ModalStack.LastOrDefault() == this)
                 await Navigation.PopModalAsync();

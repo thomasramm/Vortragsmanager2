@@ -356,30 +356,10 @@ public partial class AuswaertigeRednerPage : ContentPage
         }
     }
 
-    private async Task ShowCancellationMailAsync(ExternalBookingCalendarEntry booking, string mailText)
-    {
-        var editor = new Editor { Text = mailText, AutoSize = EditorAutoSizeOption.TextChanges, MinimumHeightRequest = 280 };
-        var page = new ContentPage { Title = "Absage an Koordinator", BackgroundColor = (Color)Application.Current!.Resources["PageBackground"] };
-        var copy = ButtonIcons.Set(new Button { Text = "Mail kopieren, Buchung absagen und protokollieren", Style = (Style)Application.Current.Resources["PrimaryButton"] }, "copy_light");
-        copy.Clicked += async (_, _) =>
-        {
-            try
-            {
-                await Clipboard.Default.SetTextAsync(editor.Text ?? "");
-                await _service.CancelBookingAsync(booking, "", editor.Text ?? "", speakerCanceled: true);
-                await Navigation.PopModalAsync();
-                await LoadCalendarAsync();
-            }
-            catch (Exception exception) when (exception is IOException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
-            {
-                await DisplayAlertAsync("Absage nicht gespeichert", exception.Message, "OK");
-            }
-        };
-        var close = ButtonIcons.Set(new Button { Text = "Abbrechen", Style = (Style)Application.Current.Resources["SecondaryButton"] }, "close");
-        close.Clicked += async (_, _) => await Navigation.PopModalAsync();
-        page.Content = new VerticalStackLayout { Padding = 16, Spacing = 10, Children = { new Label { Text = $"Absage für {booking.SpeakerName} an {booking.CongregationName}", FontSize = 20, FontAttributes = FontAttributes.Bold }, editor, copy, close } };
-        await Navigation.PushModalAsync(page);
-    }
+    private Task ShowCancellationMailAsync(ExternalBookingCalendarEntry booking, string mailText) =>
+        Navigation.PushModalAsync(new MailDraftPage($"Absage für {booking.SpeakerName} an {booking.CongregationName}", mailText,
+            text => _service.CancelBookingAsync(booking, "", text, speakerCanceled: true),
+            () => LoadCalendarAsync(), "Buchung absagen und protokollieren", "Absage nicht gespeichert"));
 
     private async Task EditBookingAsync(ExternalBookingCalendarEntry booking)
     {

@@ -10,6 +10,12 @@ public sealed class AppNavigationShell : Shell
         FlyoutBehavior = FlyoutBehavior.Disabled;
 
         var tabs = new TabBar();
+#if IOS
+        SetTabBarBackgroundColor(tabs, Colors.White);
+        SetTabBarUnselectedColor(tabs, Colors.Black);
+        SetTabBarTitleColor(tabs, Colors.Black);
+        SetTabBarForegroundColor(tabs, Color.FromArgb("#0057B8"));
+#endif
         tabs.Items.Add(CreateTab("Übersicht", "overview", overview, "ui_home.png"));
         tabs.Items.Add(CreateTab("Mein Plan", "mein-plan", plan, "ui_calendar.png"));
         tabs.Items.Add(CreateTab("Auswärts", "auswaertige-redner", externalSpeakers, "ui_away.png"));

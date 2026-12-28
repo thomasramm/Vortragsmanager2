@@ -9,7 +9,7 @@ internal sealed class BackupHistoryPage : RosterEditorPage
     private readonly VerticalStackLayout _entries = new() { Spacing = 8 };
     private readonly Label _status = Heading("", "BodyText");
 
-    internal BackupHistoryPage(AutomaticBackups backups, AppSettings settings) : base("Sicherungen")
+    internal BackupHistoryPage(AutomaticBackups backups, AppSettings settings, Func<Task>? openDatabaseSettings = null) : base("Sicherungen")
     {
         _backups = backups;
         AddCloseToHeader();
@@ -21,7 +21,19 @@ internal sealed class BackupHistoryPage : RosterEditorPage
             if (args.Value) await RefreshAsync();
         };
         options.Children.Add(Heading("Die App sichert deine Planung bei geöffneter App etwa alle 15 Minuten. Ältere Stände werden ausgedünnt und bis zu zwölf Monate aufbewahrt.", "BodyText"));
-        options.Children.Add(Heading("Die Sicherungen bleiben auf diesem Gerät. Für eine Kopie an einem anderen Ort verwende den Datenbankexport.", "BodyText"));
+        if (openDatabaseSettings is not null)
+        {
+            options.Children.Add(Heading("Die Sicherungen bleiben auf diesem Gerät. Für eine Kopie an einem anderen Ort verwende den Datenbankexport.", "BodyText"));
+            var link = Heading("Zum Datenbankexport", "BodyText");
+            link.HorizontalOptions = LayoutOptions.Start;
+            link.TextColor = (Color)Application.Current!.Resources["Accent"];
+            link.TextDecorations = TextDecorations.Underline;
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += async (_, _) => await openDatabaseSettings();
+            link.GestureRecognizers.Add(tap);
+            options.Children.Add(link);
+        }
+        else options.Children.Add(Heading("Die Sicherungen bleiben auf diesem Gerät.", "BodyText"));
         AddCard(Form, options);
         Form.Children.Add(_status);
         Form.Children.Add(_entries);

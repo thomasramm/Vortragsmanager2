@@ -4,28 +4,48 @@ namespace Vortragsmanager.Maui.Pages;
 
 internal sealed class MailDraftPage : ContentPage
 {
-    private MailDraftPage(string title, string mail, Func<string, Task> recordMail, Func<Task>? refresh)
+    internal static Button CopyButton(Page page, Editor editor)
+    {
+        var button = ButtonIcons.Set(new Button { Text = "Mailtext kopieren", Style = (Style)Application.Current!.Resources["SecondaryButton"],
+            Margin = new Thickness(0, 0, 8, 4), HeightRequest = 48 }, "copy");
+        button.Clicked += async (_, _) =>
+        {
+            try { await Clipboard.Default.SetTextAsync(editor.Text ?? ""); }
+            catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+            {
+                await page.DisplayAlertAsync("Mailtext nicht kopiert", exception.Message, "OK");
+            }
+        };
+        return button;
+    }
+
+    internal MailDraftPage(string title, string mail, Func<string, Task> recordMail, Func<Task>? refresh, string actionLabel = "Mailversand protokollieren", string errorTitle = "Mailtext nicht protokolliert")
     {
         Title = title;
         var resources = Application.Current!.Resources;
         BackgroundColor = (Color)resources["PageBackground"];
         var editor = new Editor { Text = mail, AutoSize = EditorAutoSizeOption.TextChanges, MinimumHeightRequest = 280 };
-        var copy = ButtonIcons.Set(new Button { Text = "Mailtext kopieren und protokollieren", Style = (Style)resources["PrimaryButton"] }, "copy_light");
-        var cancel = ButtonIcons.Set(new Button { Text = "Abbrechen", Style = (Style)resources["SecondaryButton"] }, "close");
-        copy.Clicked += async (_, _) =>
+        var copy = CopyButton(this, editor);
+        var record = ButtonIcons.Set(new Button { Text = actionLabel, Style = (Style)resources["PrimaryButton"], HeightRequest = 48 }, "save_light");
+        var actions = new FlexLayout
         {
-            if (!copy.IsEnabled) return;
-            copy.IsEnabled = cancel.IsEnabled = false;
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Start,
+            Children = { copy, record }
+        };
+        var cancel = ButtonIcons.Set(new Button { Text = "Abbrechen", Style = (Style)resources["SecondaryButton"] }, "close");
+        record.Clicked += async (_, _) =>
+        {
+            if (!record.IsEnabled) return;
+            record.IsEnabled = copy.IsEnabled = cancel.IsEnabled = false;
             try
             {
-                var text = editor.Text ?? "";
-                await Clipboard.Default.SetTextAsync(text);
-                await recordMail(text);
+                await recordMail(editor.Text ?? "");
             }
             catch (Exception exception) when (exception is IOException or SqliteException or InvalidOperationException)
             {
-                await DisplayAlertAsync("Mailtext nicht protokolliert", exception.Message, "OK");
-                copy.IsEnabled = cancel.IsEnabled = true;
+                await DisplayAlertAsync(errorTitle, exception.Message, "OK");
+                record.IsEnabled = copy.IsEnabled = cancel.IsEnabled = true;
                 return;
             }
 
@@ -39,7 +59,7 @@ internal sealed class MailDraftPage : ContentPage
             {
                 Padding = 16,
                 Spacing = 10,
-                Children = { new Label { Text = title, Style = (Style)resources["SectionTitle"] }, editor, copy, cancel }
+                Children = { new Label { Text = title, Style = (Style)resources["SectionTitle"] }, editor, actions, cancel }
             }
         };
     }

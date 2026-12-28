@@ -25,7 +25,7 @@ public sealed partial class LanSyncService
             await using var file = new FileStream(snapshot, FileMode.Open, FileAccess.Read, FileShare.Read, DatabaseChunkBytes, useAsync: true);
             var hash = Convert.ToHexString(await SHA256.HashDataAsync(file, token));
             file.Position = 0;
-            var header = new SyncEnvelope(1, progress.DeviceId, progress.DatasetId, [], OpenConflicts: progress.OpenConflicts,
+            var header = new SyncEnvelope(ProtocolVersion, progress.DeviceId, progress.DatasetId, [], OpenConflicts: progress.OpenConflicts,
                 SupportsDatabaseTransfer: true, DatabaseSize: file.Length, DatabaseHash: hash);
             startResponse?.Invoke();
             await WriteEncryptedAsync(stream, key, JsonSerializer.SerializeToUtf8Bytes(header), token);
@@ -35,7 +35,7 @@ public sealed partial class LanSyncService
                 await WriteEncryptedAsync(stream, key, read == buffer.Length ? buffer : buffer[..read], token);
 
             var receipt = await ReadEnvelopeAsync(stream, key, token);
-            if (receipt.Version != 1 || !receipt.ConfirmsReceipt || !receipt.SupportsDatabaseTransfer ||
+            if (receipt.Version != ProtocolVersion || !receipt.ConfirmsReceipt || !receipt.SupportsDatabaseTransfer ||
                 !Guid.TryParse(receipt.DeviceId, out _) || receipt.DeviceId == progress.DeviceId || receipt.DatasetId != progress.DatasetId)
                 throw new InvalidDataException("Das andere Gerät hat die Übernahme nicht gültig bestätigt.");
             await Task.Run(() => RecordConfirmedProgress(database.DatabasePath, progress.DeviceId, progress.Sequences), token);
@@ -46,7 +46,7 @@ public sealed partial class LanSyncService
 
     private async Task<LanSyncResult> ReceiveDatabaseAsync(Stream stream, byte[] key, SyncEnvelope header, CancellationToken token)
     {
-        if (header.Version != 1 || !header.SupportsDatabaseTransfer || header.DatabaseSize is not > 0 ||
+        if (header.Version != ProtocolVersion || !header.SupportsDatabaseTransfer || header.DatabaseSize is not > 0 ||
             header.DatabaseHash is not { Length: 64 } || !header.DatabaseHash.All(Uri.IsHexDigit) ||
             !Guid.TryParse(header.DeviceId, out _) || string.IsNullOrWhiteSpace(header.DatasetId))
             throw new InvalidDataException("Das andere Gerät hat keine gültige Datenbank angekündigt.");
@@ -79,7 +79,7 @@ public sealed partial class LanSyncService
             await using var source = File.OpenRead(snapshot);
             var result = await database.ImportSyncBackupAsync(source, header.DatasetId, token);
             // The import kept the snapshot's conflict list intact.
-            var receipt = new SyncEnvelope(1, result.DeviceId, header.DatasetId, [], OpenConflicts: header.OpenConflicts,
+            var receipt = new SyncEnvelope(ProtocolVersion, result.DeviceId, header.DatasetId, [], OpenConflicts: header.OpenConflicts,
                 ConfirmsReceipt: true, SupportsDatabaseTransfer: true);
             await WriteEncryptedAsync(stream, key, JsonSerializer.SerializeToUtf8Bytes(receipt), token);
             return new LanSyncResult(0, 0, 0, header.DeviceId, header.OpenConflicts ?? 0, header.OpenConflicts, DatabaseTransfer.Received);

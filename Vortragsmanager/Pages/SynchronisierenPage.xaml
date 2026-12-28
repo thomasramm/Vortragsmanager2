@@ -54,7 +54,12 @@
                         <Label x:Name="ConnectTitle" Text="2 · Mit einem Gerät verbinden" Style="{StaticResource SectionTitle}" />
                         <Label Text="Gib die Adresse und den Verbindungscode ein, die auf dem bereitgestellten Gerät angezeigt werden. Starte dann hier den Abgleich." Style="{StaticResource BodyText}" />
                         <Label Text="WLAN-Adresse des anderen Geräts" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
-                        <Entry x:Name="HostEntry" Placeholder="z. B. 192.168.1.25" Keyboard="Text" />
+                        <Grid x:Name="HostFields" ColumnDefinitions="*,Auto,*,Auto,*,Auto,*" ColumnSpacing="2" MaximumWidthRequest="320">
+                            <Label Grid.Column="1" Text="." VerticalOptions="Center" FontAttributes="Bold" />
+                            <Label Grid.Column="3" Text="." VerticalOptions="Center" FontAttributes="Bold" />
+                            <Label Grid.Column="5" Text="." VerticalOptions="Center" FontAttributes="Bold" />
+                        </Grid>
+                        <Label Text="Nach drei Ziffern geht es automatisch weiter. Für kürzere Zahlen tippe ins nächste Feld." Style="{StaticResource MetaLabel}" />
                         <Label Text="Verbindungscode des anderen Geräts" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
                         <Entry x:Name="RemoteCodeEntry" IsPassword="True" />
                         <Button ImageSource="ui_sync_light.png" ContentLayout="Left,6" x:Name="SyncButton" Text="Jetzt abgleichen" Clicked="OnSyncClicked" Style="{StaticResource PrimaryButton}" />

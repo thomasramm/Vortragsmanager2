@@ -92,7 +92,7 @@ internal abstract class RosterEditorPage : ContentPage
             : $"„{label}“ muss zwischen {minimum} und {maximum} liegen.");
     }
 
-    protected void AddSaveActions(string saveLabel, Func<Task<bool>> save, Func<Task> saved, string icon = "save")
+    protected void AddSaveActions(string saveLabel, Func<Task<bool>> save, Func<Task> saved, string icon = "save", Button? firstAction = null)
     {
         var actions = new FlexLayout
         {
@@ -103,6 +103,7 @@ internal abstract class RosterEditorPage : ContentPage
         var saveButton = ActionButton(saveLabel, async (_, _) =>
             await CompleteEditAsync(save, saved, "Speichern fehlgeschlagen"), primary: true, icon: icon);
         saveButton.Margin = new Thickness(0, 0, 8, 4);
+        if (firstAction is not null) actions.Children.Add(firstAction);
         actions.Children.Add(saveButton);
         var cancelButton = ActionButton("Abbrechen", icon: "close", handler: async (_, _) => await Navigation.PopModalAsync());
         cancelButton.Margin = new Thickness(0, 0, 0, 4);

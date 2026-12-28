@@ -10,12 +10,14 @@ public sealed partial class PlanExportService
     private static readonly Regex PosterField = new(@"\{(Datum|Thema|Name|Versammlung|Vorsitz|Leser|Auswärts(?:_Name|_Ort|_Nr)?)_(\d{2})\}");
 
     internal async Task<string> CreateListAsync(ExportKind kind, int year, DateTime start, int count,
-        FileResult? template, MeetingDutyService duties)
+        FileResult? template, MeetingDutyService duties, bool pdf)
     {
         if (kind != ExportKind.Poster)
         {
             var sheets = await dashboard.GetExportSheetsAsync(kind, year);
-            return WriteWorkbook(kind == ExportKind.Data ? "Datenexport" : kind == ExportKind.Speakers ? "Rednerdaten" : sheets[0].Name, sheets);
+            var name = kind == ExportKind.Data ? "Datenexport" : kind == ExportKind.Speakers ? "Rednerdaten" : sheets[0].Name;
+            if (pdf) return await WriteListPdfAsync(name, kind == ExportKind.Talks ? name : $"{name} {year}", sheets);
+            return WriteWorkbook(name, sheets);
         }
 
         var (congregation, weeks) = await dashboard.GetPosterWeeksAsync(start, count);
@@ -47,6 +49,11 @@ public sealed partial class PlanExportService
             values[$"Auswärts_Nr_{index + 1:00}"] = string.Join(", ", week.Away.Select(row => $"{row[0]} in {row[1]} ({row[2]})"));
         }
 
+        if (pdf)
+        {
+            rows.Insert(0, headings);
+            return await WriteListPdfAsync("Aushang", $"Aushang – {congregation}", [new ExportSheet("Aushang", rows, [])]);
+        }
         if (template is null) return await WriteStandardPosterAsync(congregation, weeks, rows);
         return await FillPosterTemplateAsync(template, values);
     }

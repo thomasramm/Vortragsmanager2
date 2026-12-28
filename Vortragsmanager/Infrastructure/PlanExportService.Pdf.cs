@@ -88,7 +88,7 @@ public sealed partial class PlanExportService
         }
     }
 
-    private static IEnumerable<string> WrapPdfText(string value)
+    private static IEnumerable<string> WrapPdfText(string value, int availableWidth = TextWidth)
     {
         foreach (var segment in value.Replace("\r", "").Split('\n'))
         {
@@ -98,7 +98,7 @@ public sealed partial class PlanExportService
             {
                 var length = 0;
                 var width = 0;
-                while (length < remaining.Length && (width += HelveticaWidth(remaining[length]) * TextSize) <= TextWidth * 1000)
+                while (length < remaining.Length && (width += HelveticaWidth(remaining[length]) * TextSize) <= availableWidth * 1000)
                     length++;
                 if (length == remaining.Length) { yield return remaining; break; }
                 var space = remaining.LastIndexOf(' ', length);

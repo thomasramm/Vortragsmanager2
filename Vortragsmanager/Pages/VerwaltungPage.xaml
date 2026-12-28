@@ -28,6 +28,13 @@
     <ScrollView>
         <VerticalStackLayout Padding="24,28" Spacing="16">
             <Grid x:Name="ManagementMenu" ColumnSpacing="8" RowSpacing="8" SizeChanged="OnManagementMenuSizeChanged" />
+            <Border Style="{StaticResource SurfaceCard}">
+                <VerticalStackLayout Spacing="4">
+                    <Label x:Name="ProgramVersionLabel" Style="{StaticResource MetaValue}" FontAttributes="Bold" />
+                    <Label x:Name="DatabaseVersionLabel" Style="{StaticResource BodyText}" />
+                    <Label x:Name="SyncVersionLabel" Style="{StaticResource BodyText}" />
+                </VerticalStackLayout>
+            </Border>
 
             <VerticalStackLayout Spacing="8">
                 <Label Text="Letzte Aktivitäten aller Versammlungen" Style="{StaticResource SectionTitle}" />
