@@ -4,7 +4,7 @@ using Vortragsmanager.Maui.Infrastructure;
 
 namespace Vortragsmanager.Maui.Pages;
 
-internal abstract class RosterEditorPage : ContentPage
+internal abstract partial class RosterEditorPage : ContentPage
 {
     internal static readonly string[] Days = CultureInfo.GetCultureInfo("de-DE").DateTimeFormat.DayNames;
     protected readonly VerticalStackLayout Form = new() { Padding = new Thickness(24, 28), Spacing = 12 };

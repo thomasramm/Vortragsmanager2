@@ -95,8 +95,11 @@ public partial class AbsencesPage : ContentPage
             {
                 var message = result.Added == 1 ? "Eine Abwesenheit gespeichert." : $"{result.Added} Abwesenheiten gespeichert.";
                 if (result.AlreadyRecorded > 0) message += $" Bereits eingetragen: {result.AlreadyRecorded}.";
-                if (result.ExistingBookings == 1) message += " Eine Woche mit Vortragsbuchung übersprungen.";
-                else if (result.ExistingBookings > 1) message += $" {result.ExistingBookings} Wochen mit Vortragsbuchungen übersprungen.";
+                if (result.SkippedMeetings.Count > 0)
+                    message += " Wegen Vortragsbuchung übersprungene Versammlungstage: " +
+                        string.Join(", ", result.SkippedMeetings.Select(date => date.ToString("dd.MM.yyyy"))) + ".";
+                else if (result.Added == 0 && result.AlreadyRecorded == 0)
+                    message = "Im gewählten Zeitraum liegt kein Versammlungstag.";
                 SetAbsenceStatus(message);
             }
             await LoadAbsencesAsync();

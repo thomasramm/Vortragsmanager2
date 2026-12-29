@@ -15,7 +15,8 @@ internal sealed class ReleaseNotesPage : RosterEditorPage
         foreach (var note in entries)
         {
             var section = new VerticalStackLayout { Spacing = 6, Children = { Heading(note.Title) } };
-            section.Children.Add(Heading(note.Body, "BodyText"));
+            foreach (var line in note.Body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                section.Children.Add(FormatMarkdownLine(line.StartsWith("- ", StringComparison.Ordinal) ? "• " + line[2..] : line));
             AddCard(Form, section);
         }
 

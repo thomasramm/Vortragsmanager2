@@ -35,7 +35,7 @@ public sealed partial class ManagementService(LegacyDatabaseImporter database)
         return await Task.Run(() =>
         {
             using var connection = Open(status.DatabasePath);
-            var day = int.TryParse(Parameter(connection, "Wochentag"), out var meetingDay) ? meetingDay : 0;
+            var day = AbsenceMeetingDay(connection);
             using var command = connection.CreateCommand();
             command.CommandText = """
                 SELECT a.Datum,
@@ -43,20 +43,26 @@ public sealed partial class ManagementService(LegacyDatabaseImporter database)
                         WHERE k.Datum=a.Datum AND p.SpeakerId=a.PersonId) AS ChairConflict,
                     EXISTS(SELECT 1 FROM Aufgaben_Kalender k JOIN Aufgaben p ON p.Id=k.LeserId
                         WHERE k.Datum=a.Datum AND p.SpeakerId=a.PersonId) AS ReaderConflict,
-                    NULL AS Destination, NULL AS Talk, $meetingDay AS MeetingDay
+                    NULL AS Destination, NULL AS Talk, $meetingDay AS MeetingDay, 'Abwesenheit' AS Kind
                 FROM Abwesenheiten a WHERE a.PersonId=$speaker
+                UNION ALL
+                SELECT i.Datum, 0, 0, NULL, i.IdVortrag, $meetingDay, 'Vortrag in eigener Versammlung'
+                FROM Invitation i WHERE i.IdAltester=$speaker AND i.Status=1 AND i.Datum>=$firstWeek
+                UNION ALL
+                SELECT o.Datum, 0, 0, NULL, NULL, $meetingDay, 'Abwesenheit (Altbestand)'
+                FROM Outside o WHERE o.IdSpeaker=$speaker AND o.Reason=1 AND o.Datum>=$firstWeek
                 UNION ALL
                 SELECT o.Datum, 0, 0, COALESCE(NULLIF(c.Name,''),'Unbekannte Versammlung'), o.IdTalk,
                     COALESCE((SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation
                                 AND z.Jahr<=o.Datum/100 ORDER BY z.Jahr DESC LIMIT 1),
                              (SELECT z.Tag FROM Conregation_Zusammenkunftszeiten z WHERE z.IdConregation=o.IdConregation
-                                ORDER BY z.Jahr LIMIT 1),0)
+                                ORDER BY z.Jahr LIMIT 1),0), 'Auswärtstermin'
                 FROM Outside o LEFT JOIN Conregation c ON c.Id=o.IdConregation
                 WHERE o.IdSpeaker=$speaker AND COALESCE(o.Reason,0)=0 AND o.Datum>=$firstWeek
                 ORDER BY Datum, Destination;
                 """;
             command.Parameters.AddWithValue("$speaker", speakerId);
-            command.Parameters.AddWithValue("$meetingDay", day);
+            command.Parameters.AddWithValue("$meetingDay", (int)day);
             command.Parameters.AddWithValue("$firstWeek", GetWeekKey(from.Date < DateTime.Today ? from.Date : DateTime.Today));
             using var reader = command.ExecuteReader();
             var result = new List<ManagedAbsence>();
@@ -65,10 +71,12 @@ public sealed partial class ManagementService(LegacyDatabaseImporter database)
                 var week = reader.GetInt32(0);
                 var dayOfWeek = reader.GetInt32(5);
                 var meeting = MeetingDate(week, dayOfWeek is >= 0 and <= 6 ? dayOfWeek : 0);
-                var booking = reader.IsDBNull(3) ? null : $"Auswärts · {reader.GetString(3)}";
-                if (booking is not null && !reader.IsDBNull(4)) booking += $" · Vortrag {reader.GetInt32(4)}";
+                var kind = reader.GetString(6);
+                var details = kind;
+                if (!reader.IsDBNull(3)) details += $" · {reader.GetString(3)}";
+                if (!reader.IsDBNull(4)) details += $" · Vortrag {reader.GetInt32(4)}";
                 result.Add(new ManagedAbsence(week, $"{week / 100} · KW {week % 100:00} · {meeting:dd.MM.yyyy}",
-                    reader.GetBoolean(1), reader.GetBoolean(2), booking));
+                    reader.GetBoolean(1), reader.GetBoolean(2), details, kind == "Abwesenheit"));
             }
             return (IReadOnlyList<ManagedAbsence>)result;
         }, cancellationToken);
@@ -142,28 +150,32 @@ public sealed partial class ManagementService(LegacyDatabaseImporter database)
         return await Task.Run(() => RemoveAbsence(status.DatabasePath, speakerId, week, cancellationToken), cancellationToken);
     }
 
+    private static DayOfWeek AbsenceMeetingDay(SqliteConnection connection) =>
+        int.TryParse(Parameter(connection, "Wochentag"), out var day) && day is >= 0 and <= 6
+            ? (DayOfWeek)day : DayOfWeek.Sunday;
+
     private static AbsenceSaveResult AddAbsences(string path, int speakerId, DateTime from, DateTime through, CancellationToken token)
     {
         using var connection = Open(path);
+        var day = AbsenceMeetingDay(connection);
+        var firstMeeting = from.AddDays(((int)day - (int)from.DayOfWeek + 7) % 7);
         using var transaction = connection.BeginTransaction();
-        var weeks = new SortedSet<int>();
-        for (var monday = from.AddDays(-(((int)from.DayOfWeek + 6) % 7)); monday <= through; monday = monday.AddDays(7))
-            weeks.Add(GetWeekKey(monday));
 
         var added = new List<PersonWeekCount>();
         var alreadyRecorded = 0;
-        var planned = 0;
-        foreach (var week in weeks)
+        var planned = new List<DateTime>();
+        for (var meeting = firstMeeting; meeting <= through; meeting = meeting.AddDays(7))
         {
+            var week = GetWeekKey(meeting);
             token.ThrowIfCancellationRequested();
-            if (Exists(connection, transaction, "SELECT 1 FROM Abwesenheiten WHERE PersonId=$speaker AND Datum=$week LIMIT 1;", speakerId, week))
+            if (Exists(connection, transaction, "SELECT 1 FROM Abwesenheiten WHERE PersonId=$speaker AND Datum=$week UNION ALL SELECT 1 FROM Outside WHERE IdSpeaker=$speaker AND Datum=$week AND Reason=1 LIMIT 1;", speakerId, week))
             {
                 alreadyRecorded++;
                 continue;
             }
             if (Exists(connection, transaction, "SELECT 1 FROM Invitation WHERE IdAltester=$speaker AND Datum=$week AND Status=1 UNION ALL SELECT 1 FROM Outside WHERE IdSpeaker=$speaker AND Datum=$week LIMIT 1;", speakerId, week))
             {
-                planned++;
+                planned.Add(meeting);
                 continue;
             }
 
@@ -281,10 +293,8 @@ public sealed partial class ManagementService(LegacyDatabaseImporter database)
 
 public sealed record ManagedSpeaker(int Id, string Name);
 public sealed record RosterCongregation(int Id, string Name);
-public sealed record ManagedAbsence(int WeekKey, string Label, bool HasChairConflict, bool HasReaderConflict, string? ExternalBooking)
+public sealed record ManagedAbsence(int WeekKey, string Label, bool HasChairConflict, bool HasReaderConflict, string Details, bool CanRemove)
 {
-    public bool CanRemove => ExternalBooking is null;
-    public bool IsExternalBooking => ExternalBooking is not null;
     public bool HasConflict => HasChairConflict || HasReaderConflict;
     public string ConflictLabel => (HasChairConflict, HasReaderConflict) switch
     {
@@ -294,7 +304,7 @@ public sealed record ManagedAbsence(int WeekKey, string Label, bool HasChairConf
         _ => ""
     };
 }
-public sealed record AbsenceSaveResult(int Added, int AlreadyRecorded, int ExistingBookings);
+public sealed record AbsenceSaveResult(int Added, int AlreadyRecorded, IReadOnlyList<DateTime> SkippedMeetings);
 public sealed record ActivityHistoryItem(string Title, string Date, string Details, string MailText, int Type = -1, string? UndoActionId = null, bool WasUndone = false)
 {
     public bool HasMail => !string.IsNullOrWhiteSpace(MailText);

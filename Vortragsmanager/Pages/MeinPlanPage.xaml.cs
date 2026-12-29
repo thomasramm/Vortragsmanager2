@@ -65,7 +65,7 @@ public partial class MeinPlanPage : ContentPage
 
     public bool CanToggleDuties => _settings.MeetingDutiesEnabled;
     public string DutiesToggleText => _settings.ShowDutiesInPlan ? "Vorsitz und Leser ausblenden" : "Vorsitz und Leser einblenden";
-    public string AbsencesToggleText => _settings.ShowAbsencesInPlan ? "Abwesenheiten ausblenden" : "Abwesenheiten anzeigen";
+    public string AbsencesToggleText => _settings.ShowAbsencesInPlan ? "Abwesenheiten ausblenden" : "Abwesenheiten einblenden";
 
     private async void OnToggleDutiesClicked(object? sender, EventArgs e)
     {

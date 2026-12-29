@@ -43,6 +43,9 @@ internal sealed class ExportListsPage : ContentPage
         yearHeader.Add(Text("Listenausgabe nach Jahr", "SectionTitle"), 1, 0);
 
         var excel = new RadioButton { Content = "Excel", GroupName = "ListExportFormat" };
+        var formatTextColor = (Color)Application.Current.Resources["TextPrimary"];
+        _pdf.TextColor = formatTextColor;
+        excel.TextColor = formatTextColor;
         var formats = new HorizontalStackLayout { Spacing = 12, Children = { Text("Format", "SectionTitle"), _pdf, excel } };
         _pdf.IsChecked = Preferences.Default.Get(PdfPreference, true);
         excel.IsChecked = !_pdf.IsChecked;
