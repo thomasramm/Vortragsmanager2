@@ -34,8 +34,8 @@
 		<ApplicationId>de.thomasramm.vortragsmanager</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>2.0.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationDisplayVersion>2.0.1</ApplicationDisplayVersion>
+		<ApplicationVersion>0</ApplicationVersion>
 
 		<!-- Keep local development unpackaged. Store packages are opt-in. -->
 		<WindowsPackageType>None</WindowsPackageType>

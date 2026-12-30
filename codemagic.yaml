@@ -179,6 +179,7 @@ workflows:
           mkdir -p artifacts
           ditto -c -k --keepParent "$app_bundle" artifacts/Vortragsmanager-iOS-Simulator.zip
     artifacts:
+      - Vortragsmanager/bin/Debug/net10.0-ios/iossimulator-arm64/Vortragsmanager.app
       - artifacts/Vortragsmanager-iOS-Simulator.zip
 
   android-play-internal:

@@ -1,39 +1,28 @@
 # Vortragsmanager DeLuxe 2 veröffentlichen
 
-Diese Anleitung führt vom fertigen Quellcode zu einer direkt verteilbaren Windows-Version, einer signierten Android-APK und einer gemeinsamen IPA für TestFlight und Sideloadly. Die Schritte 1 bis 5 gelten für jede Version.
-
-| Plattform | Erstellen | Was du weitergibst |
+| Plattform | Erstellen | zum testen |
 | --- | --- | --- |
 | Windows x64 | PowerShell, Schritt 2 | ZIP mit dem vollständigen Ordner einschließlich `Vortragsmanager.exe` |
 | Android | PowerShell, Schritt 3 | Signierte `.apk` |
-| iOS | Codemagic, Schritt 4 | `Vortragsmanager.ipa` zur Signierung mit Sideloadly |
-| iOS und macOS | Codemagic, Abschnitt TestFlight | Einladung über App Store Connect |
+| iOS | Codemagic, Schritt 4 | `Vortragsmanager.ipa` zur Übertragung mit Sideloadly |
+| iOS und macOS | Codemagic, Schritt 4 | n.a. |
 
-Der aktuelle [Codemagic-Workflow](codemagic.yaml) für Android erzeugt ein **AAB** für Google Play. Für eine APK auf Codemagic gibt es am Ende eine optionale Anleitung.
+Der aktuelle [Codemagic-Workflow](codemagic.yaml) für Android erzeugt ein **AAB** für Google Play. 
 
-## TestFlight für iOS und macOS
-
-Nach Schritt 1 kannst du die Apple-Builds unabhängig von den Schritten 2 bis 5 starten. Die Workflows laden signierte Pakete zu App Store Connect hoch. Sie starten keine externe Betaprüfung und keine öffentliche Veröffentlichung.
+## Einmalige, Initiale Konfiguration
 
 1. Prüfe in App Store Connect die Bundle-ID `de.thomasramm.vortragsmanager` für beide Plattformen und in Codemagic die Integration `Vortragsmanager-Apple`.
-2. Der Apple-API-Schlüssel dient der Anmeldung. Zum Signieren benötigt Codemagic zusätzlich einen RSA-Schlüssel. Wenn bereits ein passender privater Zertifikatsschlüssel existiert, verwende diesen dauerhaft. Andernfalls einmalig in PowerShell mit Git für Windows erzeugen und in die Zwischenablage kopieren.
+2. Der Apple-API-Schlüssel dient der Anmeldung. Zum Signieren benötigt Codemagic zusätzlich einen RSA-Schlüssel. Wenn bereits ein passender privater Zertifikatsschlüssel existiert, verwende diesen. Andernfalls einmalig in PowerShell mit Git für Windows erzeugen und in die Zwischenablage kopieren.
 
    ```powershell
    & "C:\Program Files\Git\usr\bin\openssl.exe" genrsa -traditional 2048 | Set-Clipboard
    ```
 
 3. In Codemagic unter **Applications → Vortragsmanager2 → Environment variables** die Variable `CERTIFICATE_PRIVATE_KEY` mit dem vollständigen PEM-Inhalt einschließlich Kopf- und Fußzeile als **Secure** in der Gruppe `apple_signing` speichern. Den Schlüssel sicher sichern, die Zwischenablage leeren und den Schlüssel nie ins Repository übernehmen.
-4. F�r beide Plattformen unter **Start new build** den aktualisierten Branch und **Vortragsmanager Apple TestFlight** (`apple-testflight`) w�hlen. Der Workflow installiert das .NET SDK einmal, richtet beide MAUI-Workloads und den Schl�sselbund ein und erstellt nacheinander die iOS-IPA und das macOS-PKG mit derselben Buildnummer (`PROJECT_BUILD_NUMBER`). Nach erfolgreicher Erstellung beider Pakete beginnt der Upload. F�r einzelne Plattformen stehen weiterhin `ios-testflight` und `macos-testflight` zur Verf�gung.
+
 5. In **App Store Connect → Vortragsmanager DeLuxe 2 → TestFlight** die Verarbeitung abwarten, gegebenenfalls Exportfragen beantworten und den jeweiligen Build einer internen Testgruppe zuweisen. Bei aktivierter automatischer Verteilung der Gruppe die Zuweisung prüfen.
 
 ## 1. Version vorbereiten und auf GitHub bereitstellen
-
-### Voraussetzungen auf dem Windows-Rechner
-
-- .NET 10 SDK 
-- MAUI-Workload für Windows und Android
-- Android SDK und ein passendes JDK. (Visual Studio Installer mit der Workload für .NET MAUI und Android).
-- Den bisherigen Android-Signaturschlüssel, seinen Alias und die zugehörigen Kennwörter. 
 
 ### Vor jeder Veröffentlichung
 
@@ -63,7 +52,7 @@ Nach Schritt 1 kannst du die Apple-Builds unabhängig von den Schritten 2 bis 5 
 
 ## 2. Windows – EXE und ZIP erstellen
 
-Im Projekt ist die normale Windows-Ausgabe ohne MSIX eingerichtet. Der folgende Aufruf nimmt die .NET- und Windows-App-SDK-Laufzeit mit. Das Skript [Microsoft-Store-Paket.ps1](Microsoft-Store-Paket.ps1) ist für den separaten Store-Weg vorgesehen.
+Im Projekt ist die normale Windows-Ausgabe ohne MSIX eingerichtet. Der folgende Aufruf nimmt die .NET- und Windows-App-SDK-Laufzeit mit. Das Skript [Microsoft-Store-Paket.ps1](Microsoft-Store-Paket.ps1) ist für den Store-Weg vorgesehen.
 
 ```powershell
 $win = Join-Path $ziel 'Windows-x64'
@@ -73,9 +62,7 @@ Get-Item (Join-Path $win 'Vortragsmanager.exe')
 Compress-Archive -Path $win -DestinationPath (Join-Path $ziel "Vortragsmanager-$version-Windows-x64.zip")
 ```
 
-**Test:** ZIP in einen neuen Ordner entpacken und darin `Windows-x64\Vortragsmanager.exe` starten. Die DLLs, Ressourcen und Unterordner müssen neben der EXE bleiben. Verteile die ganze ZIP. Dieser Aufruf erzeugt keinen Installer und führt keine zusätzliche EXE-Signierung aus.
-
-[Microsoft-Anleitung zur Windows-Ausgabe ohne MSIX](https://learn.microsoft.com/en-us/dotnet/maui/windows/deployment/publish-unpackaged-cli?view=net-maui-10.0)
+**Test:** ZIP in einen neuen Ordner entpacken und darin `Windows-x64\Vortragsmanager.exe` starten. 
 
 ## 3. Android – signierte APK erstellen
 
@@ -106,7 +93,7 @@ Copy-Item $apk.FullName (Join-Path $ziel "Vortragsmanager-$version-Android.apk")
 
 Ein Build reicht für beide Installationswege. Codemagic lädt die signierte IPA automatisch zu App Store Connect hoch. Sideloadly signiert dieselbe Datei bei der Installation erneut.
 
-1. Liegt für den gewünschten Commit bereits ein erfolgreicher Build mit `apple-testflight` oder `ios-testflight` vor, öffne ihn direkt. Andernfalls starte den Workflow `ios-testflight` auf `main` wie im Abschnitt TestFlight beschrieben.
+1. Andernfalls starte den Workflow `ios-testflight` auf `main` wie im Abschnitt TestFlight beschrieben.
 2. Prüfe die Commit-ID und lade unter **Artifacts** die Datei **Vortragsmanager.ipa** herunter.
 3. Kopiere die Datei in den Versionsordner aus Schritt 1.
 
@@ -136,3 +123,46 @@ Get-FileHash -LiteralPath $dateien -Algorithm SHA256
 ```
 
 Für die Weitergabe diese drei Dateien bereitstellen. Optional unter [GitHub Releases](https://github.com/thomasramm/Vortragsmanager2/releases) **Draft a new release** wählen, Tag wie `v2.0.1` am geprüften Commit anlegen, Änderungen aus dem Changelog übernehmen und die drei Dateien anhängen. Auf das Entpacken der Windows-ZIP und die Signierung der IPA hinweisen. Sichtbarkeit prüfen, dann **Publish release** wählen. 
+
+
+# Testen
+
+
+# Veröffentlichen
+1. Changelog.md aktualisieren
+2. .\Vortragsmanager\Vortragsmanager.csproj bearbeiten und mindestens Versionsnummer XX hochzählen (Zeile 37)
+   <ApplicationDisplayVersion>2.0.XX</ApplicationDisplayVersion>
+
+## Microsoft
+3. Programm für Windows kompilieren und MSIX Paket erstellen
+   -> Microsoft-Store-Paket.ps1
+   -> Paket liegt in .\Vortragsmanager\AppPackages\
+
+
+4. https://partner.microsoft.com -> Apps -> Apps und Spiele -> Vortragsmanager DeLuxe 2
+   -> Update starten
+   -> Pakete -> neues Bundle hochladen
+   -> Store-Einträge -> Deutsch -> Neuigkeiten in dieser Version
+      Inhalte der Changelog hier eintragen
+   -> Zur Zertifizierung übermitteln
+
+## Apple
+1. Neue Vortragsmanager-Version commiten und mit Github Synchronisieren
+2. [codemagic.io] -> Vortragsmanager -> Start new Build
+	branch = main
+	workflow = Vortragsmanager Apple Testflight
+   -> die neue Version steht automatisch in TestFlight zur Verfügung
+   -> die neue Version wird im AppStore Connect hochgeladen, aber noch nicht freigegeben.
+   -> im Log von Publishing ca. 20 Zeilen hochscroppen, dort sieht man die erzeugte Versionsnummer
+      > Version code: 14
+      > Version: 2.0.0
+   -> beide Artefakte herunterladen und umbenennen in Vortragsmanager-[Version].[VersionCode].*
+     -> Zum Testen: ipa Datei per Sideloadly auf iPad oder iPhone kopieren
+
+3. [https://appstoreconnect.apple.com/apps/] -> Vertrieb
+   -> iOS-App -> Build, neues Build auswählen (auf korrekten Version Code achten!)
+
+
+## Android
+	
+

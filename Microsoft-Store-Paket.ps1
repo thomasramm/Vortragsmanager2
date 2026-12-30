@@ -15,7 +15,6 @@ $versionNode = $project.SelectSingleNode('/Project/PropertyGroup/ApplicationDisp
 if ($null -eq $versionNode) {
     throw 'ApplicationDisplayVersion fehlt in der Vortragsmanager.csproj.'
 }
-
 $titleNode = $project.SelectSingleNode('/Project/PropertyGroup/ApplicationTitle')
 if ($null -eq $titleNode -or [string]::IsNullOrWhiteSpace($titleNode.InnerText)) {
     throw 'ApplicationTitle fehlt in der Vortragsmanager.csproj.'
@@ -80,11 +79,13 @@ $framework = 'net10.0-windows10.0.19041.0'
 $buildArguments = @(
     $projectPath
     '-restore'
-    '-t:Publish'
+    # Clean first so generated AppxManifest.xml files cannot retain an older version.
+    '-t:Clean;Publish'
     '-p:Configuration=Release'
     "-p:TargetFramework=$framework"
     "-p:TargetFrameworks=$framework"
     '-p:RuntimeIdentifierOverride=win-x64'
+    "-p:AppxPackageVersion=$packageVersion"
     '-p:BuildMicrosoftStorePackage=true'
 )
 
